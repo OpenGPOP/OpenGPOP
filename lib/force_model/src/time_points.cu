@@ -26,7 +26,7 @@
 
 __global__ void TimePointParamsKernel(TimePointDatasets* datasets,
     TimePointTempParameters* tempParams, TimeData startTime, double stepSize, int arrayLength,
-    bool useMidpoints, int beforeEpoch, double* mjd)
+    bool useMidpoints, int beforeEpoch, GpopArrayDev<double> mjd)
 {
     int tIdx = blockIdx.x * blockDim.x + threadIdx.x;
     if (tIdx >= arrayLength)
@@ -104,8 +104,7 @@ void FMTimePoints::CalculateParameters(int arrayLength, bool useMidpoints, int b
     int threadsPerBlock = 256;
     int blockCount = arrayLength / threadsPerBlock + 1;
     TimePointParamsKernel<<<blockCount, threadsPerBlock>>>(_datasets.dev, tempParams.dev,
-        _startTime, _stepSize, arrayLength, useMidpoints, beforeEpoch,
-        _timePointParams.host.mjd.get());
+        _startTime, _stepSize, arrayLength, useMidpoints, beforeEpoch, _timePointParams.host.mjd);
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
 

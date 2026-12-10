@@ -27,12 +27,14 @@
 #include <cuda_runtime.h>
 #include <vector>
 
-__global__ void UpdateClosestApproachKernel(PartitionParameters* partitionParams, double* pos,
-    double* vel, double* acc, double* lastPos, double* lastVel, double* lastAcc,
+__global__ void UpdateClosestApproachKernel(PartitionParameters* partitionParams,
+    GpopArrayDev<double> pos, GpopArrayDev<double> vel, GpopArrayDev<double> acc,
+    GpopArrayDev<double> lastPos, GpopArrayDev<double> lastVel, GpopArrayDev<double> lastAcc,
     ApproachParameters* ap, unsigned stepNum);
 
 __global__ void CalculateClosestApproachesKernel(PartitionParameters* partitionParams,
-    ApproachParameters* appParams, double stepSize, unsigned totalSteps, double* closestTimes);
+    ApproachParameters* appParams, double stepSize, unsigned totalSteps,
+    GpopArrayDev<double> closestTimes);
 
 class ClosestApproach {
 public:

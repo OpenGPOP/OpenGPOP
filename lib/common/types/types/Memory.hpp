@@ -55,6 +55,13 @@ template <typename T> struct GpopStruct {
     GpopStruct& operator=(const GpopStruct&) = delete;
 };
 
+template <typename T> struct GpopArrayDev {
+    T* ptr = nullptr;
+    uint size = 0;
+
+    __device__ T& operator[](size_t i) const { return ptr[i]; }
+};
+
 template <typename T> struct GpopArray {
     GpopArray() { }
     ~GpopArray()
@@ -149,6 +156,12 @@ template <typename T> struct GpopArray {
     __host__ __device__ T* get() const { return _ptr; }
     __host__ __device__ T& operator[](size_t i) const { return _ptr[i]; }
     __host__ __device__ uint size() const { return _N; }
+
+    __host__ __device__ operator GpopArrayDev<T>() const
+    {
+        assert(_ptr && _isDev);
+        return { _ptr, _N };
+    }
 
     GpopArray(const GpopArray&) = delete;
     GpopArray& operator=(const GpopArray&) = delete;

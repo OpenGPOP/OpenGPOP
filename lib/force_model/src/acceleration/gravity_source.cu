@@ -164,13 +164,13 @@ void GravitySource::ComputeAcceleration(
     int numOfThreads = _numEntities * _dataset.host.N;
     int blockCount = numOfThreads / threadsPerBlock + 1;
     ComputePbarKernel<<<blockCount, threadsPerBlock>>>(
-        _dataset.dev, _positionInITRS.get(), _numEntities);
+        _dataset.dev, _positionInITRS, _numEntities);
 
     // Compute Cm_bar and Sm_bar tables
     numOfThreads = _numEntities;
     blockCount = numOfThreads / threadsPerBlock + 1;
     ComputeCmSmKernel<<<blockCount, threadsPerBlock>>>(
-        _dataset.dev, _positionInITRS.get(), _numEntities);
+        _dataset.dev, _positionInITRS, _numEntities);
 
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
@@ -182,7 +182,7 @@ void GravitySource::ComputeAcceleration(
     numOfThreads = _numEntities;
     blockCount = numOfThreads / threadsPerBlock + 1;
     CalculateAcceleration<<<blockCount, threadsPerBlock>>>(
-        _dataset.dev, _positionInITRS.get(), _numEntities, _accelerationInITRS.get());
+        _dataset.dev, _positionInITRS, _numEntities, _accelerationInITRS);
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
 
@@ -225,7 +225,7 @@ void GravitySource::SumN()
     int numOfThreads = _numEntities;
     int blockCount = numOfThreads / threadsPerBlock + 1;
     PrepareNSumKernel<<<blockCount, threadsPerBlock>>>(
-        _dataset.dev, _positionInITRS.get(), _numEntities);
+        _dataset.dev, _positionInITRS, _numEntities);
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
 

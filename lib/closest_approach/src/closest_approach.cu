@@ -105,8 +105,8 @@ void ClosestApproach::Propagate(int numSteps, bool verbose)
         int threadsPerBlock = 256;
         int blockCount = _partitionParams.host.numPairs / threadsPerBlock + 1;
         UpdateClosestApproachKernel<<<blockCount, threadsPerBlock>>>(_partitionParams.dev,
-            _positions.get(), _velocities.get(), _accelerations.get(), _lastPositions.get(),
-            _lastVelocities.get(), _lastAccelerations.get(), _approachParams.dev, _totalNumSteps);
+            _positions, _velocities, _accelerations, _lastPositions, _lastVelocities,
+            _lastAccelerations, _approachParams.dev, _totalNumSteps);
         _totalNumSteps++;
         gpuErrchk(cudaGetLastError());
         gpuErrchk(cudaDeviceSynchronize());
@@ -131,7 +131,7 @@ void ClosestApproach::FindClosest(ClosestApproachData& closestApproaches)
     int threadsPerBlock = 256;
     int blockCount = _partitionParams.host.numPairs / threadsPerBlock + 1;
     CalculateClosestApproachesKernel<<<blockCount, threadsPerBlock>>>(
-        _partitionParams.dev, _approachParams.dev, _stepSize, _totalNumSteps, closestTimes.get());
+        _partitionParams.dev, _approachParams.dev, _stepSize, _totalNumSteps, closestTimes);
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
 

@@ -61,7 +61,8 @@ __global__ void PopulatePbarDiagonalKernel(GravityDataset* dataset, int numEntit
     }
 }
 
-__global__ void ComputePbarKernel(GravityDataset* dataset, double* positions, int numEntities)
+__global__ void ComputePbarKernel(
+    GravityDataset* dataset, GpopArrayDev<double> positions, int numEntities)
 {
     auto tIdx = blockIdx.x * blockDim.x + threadIdx.x;
     auto N = dataset->N;
@@ -73,7 +74,7 @@ __global__ void ComputePbarKernel(GravityDataset* dataset, double* positions, in
     if (m == N - 1) // Last column has nothing to calculate
         return;
 
-    auto pos = positions + entity * 3;
+    auto pos = positions.ptr + entity * 3;
     double x = pos[0], y = pos[1], z = pos[2];
     double r = sqrt(x * x + y * y + z * z);
     double eps = z / r; // eq. 3-3
@@ -95,13 +96,14 @@ __global__ void ComputePbarKernel(GravityDataset* dataset, double* positions, in
     }
 }
 
-__global__ void ComputeCmSmKernel(GravityDataset* dataset, double* positions, int numEntities)
+__global__ void ComputeCmSmKernel(
+    GravityDataset* dataset, GpopArrayDev<double> positions, int numEntities)
 {
     auto tIdx = blockIdx.x * blockDim.x + threadIdx.x;
     if (tIdx >= numEntities)
         return;
 
-    auto pos = positions + tIdx * 3;
+    auto pos = positions.ptr + tIdx * 3;
     double x = pos[0], y = pos[1], z = pos[2];
     double r = sqrt(x * x + y * y + z * z);
 
@@ -207,7 +209,8 @@ __global__ void PrepareMSumKernel(GravityDataset* dataset, int numEntities, doub
     dataset->H[tIdx] = dataset->zeta[nm_index] * Pnm1 * (Cnm * Cm + Snm * Sm); // zeta from eq. 7-17
 }
 
-__global__ void PrepareNSumKernel(GravityDataset* dataset, double* positions, int numEntities)
+__global__ void PrepareNSumKernel(
+    GravityDataset* dataset, GpopArrayDev<double> positions, int numEntities)
 {
     auto tIdx = blockIdx.x * blockDim.x + threadIdx.x;
     if (tIdx >= numEntities)
@@ -220,7 +223,7 @@ __global__ void PrepareNSumKernel(GravityDataset* dataset, double* positions, in
     auto K_temp = dataset->K_temp.get() + offset;
     auto J_temp = dataset->J_temp.get() + offset;
 
-    auto pos = positions + tIdx * 3;
+    auto pos = positions.ptr + tIdx * 3;
     double x = pos[0], y = pos[1], z = pos[2];
     double r = sqrt(x * x + y * y + z * z);
 
@@ -236,8 +239,8 @@ __global__ void PrepareNSumKernel(GravityDataset* dataset, double* positions, in
     }
 }
 
-__global__ void CalculateAcceleration(
-    GravityDataset* dataset, double* positions, int numEntities, double* outAccelerations)
+__global__ void CalculateAcceleration(GravityDataset* dataset, GpopArrayDev<double> positions,
+    int numEntities, GpopArrayDev<double> outAccelerations)
 {
     auto tIdx = blockIdx.x * blockDim.x + threadIdx.x;
     if (tIdx >= numEntities)
@@ -248,7 +251,7 @@ __global__ void CalculateAcceleration(
     double J = dataset->J[tIdx];
     double K = dataset->K[tIdx];
 
-    auto pos = positions + tIdx * 3;
+    auto pos = positions.ptr + tIdx * 3;
     double x = pos[0], y = pos[1], z = pos[2];
     double r = sqrt(x * x + y * y + z * z);
 
@@ -259,7 +262,7 @@ __global__ void CalculateAcceleration(
     double az = Lambda * z / r - H;
 
     double coeff = -dataset->GM / (r * r);
-    auto g = outAccelerations + tIdx * 3;
+    auto g = outAccelerations.ptr + tIdx * 3;
     g[0] = coeff * ax;
     g[1] = coeff * ay;
     g[2] = coeff * az;
