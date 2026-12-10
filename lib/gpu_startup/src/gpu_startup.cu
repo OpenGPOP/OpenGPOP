@@ -35,9 +35,9 @@ GpuStartup::GpuStartup(double* epochPositions, double* epochVelocities, uint num
     int numCorrections)
     : _devPositions(epochPositions)
     , _devVelocities(epochVelocities)
+    , _timeStep(timeStep)
     , _numSatellites(numSatellites)
     , _cublasHandle(cublasHandle)
-    , _timeStep(timeStep)
     , _forceModel(forceModel)
     , _numCorrections(numCorrections)
     , _maxPropagationSteps(maxPropagationSteps)
@@ -88,8 +88,7 @@ RK8::RK8(int numSatellites, double* devPositionMatrix, double* devVelocityMatrix
     // TODO: change to __constant__
     for (int i = 0; i < 9; i++) {
         for (int j = 0; j < 9; j++) {
-            rk8alinear[SQ_C2IDX(i, j, 9)]
-                = gpu_constants::RK8a[j][i]; // j,i swapped to transpose rk8a
+            rk8alinear[C2IDX(i, j, 9)] = gpu_constants::RK8a[j][i]; // j,i swapped to transpose rk8a
         }
     }
     // initialize rk8 coefficients

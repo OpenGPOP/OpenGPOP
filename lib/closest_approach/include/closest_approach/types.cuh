@@ -60,8 +60,8 @@ struct Objects {
 struct ApproachParameters {
     GpopArray<unsigned> closestSteps;
     GpopArray<double> closestDistances;
-    GpopArray<double> closestPositionsA;
-    GpopArray<double> closestPositionsB;
+    GpopArray<GpopVector> closestPositionsA;
+    GpopArray<GpopVector> closestPositionsB;
 
     Objects closest;
     Objects before;
@@ -71,8 +71,8 @@ struct ApproachParameters {
     {
         closestSteps.allocDev(pairNum);
         closestDistances.allocDev(pairNum);
-        closestPositionsA.allocDev(pairNum * 3);
-        closestPositionsB.allocDev(pairNum * 3);
+        closestPositionsA.allocDev(pairNum);
+        closestPositionsB.allocDev(pairNum);
 
         closest.allocDev(pairNum);
         before.allocDev(pairNum);
@@ -93,8 +93,8 @@ class ClosestApproachData {
 
     GpopArray<double> _distances;
     GpopArray<double> _times;
-    GpopArray<double> _positionsA;
-    GpopArray<double> _positionsB;
+    GpopArray<GpopVector> _positionsA;
+    GpopArray<GpopVector> _positionsB;
     PartitionParameters _partParams;
 
 public:
@@ -102,7 +102,7 @@ public:
     // included in the partition) or the structure was not populated, { -1.0, -1.0 } is returned.
     inline Approach Get(unsigned objA, unsigned objB)
     {
-        if (_distances.get() == nullptr || _times.get() == nullptr) {
+        if (_distances.data() == nullptr || _times.data() == nullptr) {
             return { -1.0, -1.0, { -1.0, -1.0, -1.0 }, { -1.0, -1.0, -1.0 } }; // Not populated
         }
         if (objA == objB) {
@@ -112,9 +112,9 @@ public:
         if (idx < 0) {
             return { -1.0, -1.0, { -1.0, -1.0, -1.0 }, { -1.0, -1.0, -1.0 } }; // Invalid pair
         }
-        auto posA = &_positionsA[idx * 3];
-        auto posB = &_positionsB[idx * 3];
-        return { _distances[idx], _times[idx], { posA[0], posA[1], posA[2] },
-            { posB[0], posB[1], posB[2] } };
+        auto& posA = _positionsA[idx];
+        auto& posB = _positionsB[idx];
+        return { _distances[idx], _times[idx], { posA(0), posA(1), posA(2) },
+            { posB(0), posB(1), posB(2) } };
     }
 };

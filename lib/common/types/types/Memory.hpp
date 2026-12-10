@@ -30,29 +30,37 @@
 
 template <typename T> struct GpopStruct {
     T host;
-    T* dev = nullptr;
 
     template <typename... Args>
     GpopStruct(Args&&... args)
         : host(std::forward<Args>(args)...)
     {
-        gpuErrchk(cudaMalloc(&dev, sizeof(T)));
-        gpuErrchk(cudaMemcpy(dev, &host, sizeof(T), cudaMemcpyHostToDevice));
+        gpuErrchk(cudaMalloc(&_dev, sizeof(T)));
+        gpuErrchk(cudaMemcpy(_dev, &host, sizeof(T), cudaMemcpyHostToDevice));
     }
-    ~GpopStruct() { CUDA_SAFE_FREE(dev); }
+    ~GpopStruct() { CUDA_SAFE_FREE(_dev); }
 
-    void copyToDev() { gpuErrchk(cudaMemcpy(dev, &host, sizeof(T), cudaMemcpyHostToDevice)); }
+    void copyToDev() { gpuErrchk(cudaMemcpy(_dev, &host, sizeof(T), cudaMemcpyHostToDevice)); }
 
     // Destroys the structure and constructs a new one in its place
     template <typename... Args> void emplace(Args&&... args)
     {
         host.~T();
         new (&host) T(std::forward<Args>(args)...);
-        gpuErrchk(cudaMemcpy(dev, &host, sizeof(T), cudaMemcpyHostToDevice));
+        gpuErrchk(cudaMemcpy(_dev, &host, sizeof(T), cudaMemcpyHostToDevice));
+    }
+
+    T* dev() const
+    {
+        assert(_dev);
+        return _dev;
     }
 
     GpopStruct(const GpopStruct&) = delete;
     GpopStruct& operator=(const GpopStruct&) = delete;
+
+private:
+    T* _dev = nullptr;
 };
 
 template <typename T> struct GpopArrayDev {
@@ -153,7 +161,7 @@ template <typename T> struct GpopArray {
 #endif
 
     __host__ __device__ bool isDev() const { return _isDev; }
-    __host__ __device__ T* get() const { return _ptr; }
+    __host__ __device__ T* data() const { return _ptr; }
     __host__ __device__ T& operator[](size_t i) const { return _ptr[i]; }
     __host__ __device__ uint size() const { return _N; }
 
@@ -172,26 +180,19 @@ private:
     uint _N = 0;
 };
 
-template <typename T, int dim = 3> struct GpopMatrixArray {
-    GpopMatrixArray() { }
-
-    __host__ void allocDev(uint matrix_count) { array.allocDev(matrix_count * dim * dim); }
-    __host__ void allocHost(uint matrix_count) { array.allocHost(matrix_count * dim * dim); }
-
-    __host__ __device__ bool isDev() { return array.isDev(); }
-    __host__ __device__ T* get() { return array.get(); }
-
-    __host__ __device__ T* at(uint i)
-    {
-        T* ptr = array.get();
-        if (!ptr)
-            return nullptr;
-        return ptr + i * dim * dim;
-    }
-
-    GpopMatrixArray(const GpopMatrixArray&) = delete;
-    GpopMatrixArray& operator=(const GpopMatrixArray&) = delete;
-
-private:
-    GpopArray<T> array;
+template <typename T, unsigned N> struct GpopVectorCustom {
+    T data[N];
+    __host__ __device__ T& operator()(unsigned i) { return data[i]; }
+    __host__ __device__ const T& operator()(unsigned i) const { return data[i]; }
 };
+using GpopVector = GpopVectorCustom<double, 3>;
+
+template <typename T, unsigned N, unsigned M> struct GpopMatrixCustom {
+    T data[N * M];
+    __host__ __device__ T& operator()(unsigned i, unsigned j) { return data[C2IDX(i, j, N)]; }
+    __host__ __device__ const T& operator()(unsigned i, unsigned j) const
+    {
+        return data[C2IDX(i, j, N)];
+    }
+};
+using GpopMatrix = GpopMatrixCustom<double, 3, 3>;

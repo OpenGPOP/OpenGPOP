@@ -55,9 +55,9 @@ template <typename T> inline void CUDA_SAFE_FREE(T*& ptr)
     }
 }
 
-// Converts (row,col) coordinates of a square matrix of order N to a column-major index in a
+// Converts (row,col) coordinates of a matrix with N rows to a column-major index in a
 // flattened 1D array
-constexpr size_t SQ_C2IDX(size_t row, size_t col, size_t N) { return (col * N) + row; }
+constexpr size_t C2IDX(size_t row, size_t col, size_t N) { return (col * N) + row; }
 
 // Converts (row,col) coordinates of a lower-triangular matrix (row>=col) to an index in a
 // flattened 1D array

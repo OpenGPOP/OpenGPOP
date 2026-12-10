@@ -50,7 +50,7 @@ private:
     GpopStruct<TimePointDatasets> _datasets;
     GpopStruct<TimePointParameters> _timePointParams;
 
-    void MultiplyMatrices(int arrayLength, GpopMatrixArray<double>& A, GpopMatrixArray<double>& B,
-        GpopMatrixArray<double>& out);
+    void MultiplyMatrices(int arrayLength, GpopArray<GpopMatrix>& A, GpopArray<GpopMatrix>& B,
+        GpopArray<GpopMatrix>& out);
     void ComputeITRStoGCRS(int arrayLength, TimePointTempParameters& tempParams);
 };

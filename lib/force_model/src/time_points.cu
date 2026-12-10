@@ -52,14 +52,14 @@ __global__ void TimePointParamsKernel(TimePointDatasets* datasets,
     double mjd_UT1 = RefSysTrans::MJD_UTCtoUT1(mjd_UTC, eop_record);
     double mjd_TT = RefSysTrans::MJD_UTCtoTT(mjd_UTC, datasets->lsDataset);
 
-    double* Q_R1 = tempParams->Q_R1.at(tIdx);
-    double* Q_R2 = tempParams->Q_R2.at(tIdx);
-    double* Q_R3 = tempParams->Q_R3.at(tIdx);
-    double* Q_R4 = tempParams->Q_R4.at(tIdx);
-    double* W_R1 = tempParams->W_R1.at(tIdx);
-    double* W_R2 = tempParams->W_R2.at(tIdx);
-    double* W_R3 = tempParams->W_R3.at(tIdx);
-    double* R = tempParams->R.at(tIdx);
+    double* Q_R1 = tempParams->Q_R1[tIdx].data;
+    double* Q_R2 = tempParams->Q_R2[tIdx].data;
+    double* Q_R3 = tempParams->Q_R3[tIdx].data;
+    double* Q_R4 = tempParams->Q_R4[tIdx].data;
+    double* W_R1 = tempParams->W_R1[tIdx].data;
+    double* W_R2 = tempParams->W_R2[tIdx].data;
+    double* W_R3 = tempParams->W_R3[tIdx].data;
+    double* R = tempParams->R[tIdx].data;
 
     double F[14];
     double delta_psi, eps_A;
@@ -103,7 +103,7 @@ void FMTimePoints::CalculateParameters(int arrayLength, bool useMidpoints, int b
 
     int threadsPerBlock = 256;
     int blockCount = arrayLength / threadsPerBlock + 1;
-    TimePointParamsKernel<<<blockCount, threadsPerBlock>>>(_datasets.dev, tempParams.dev,
+    TimePointParamsKernel<<<blockCount, threadsPerBlock>>>(_datasets.dev(), tempParams.dev(),
         _startTime, _stepSize, arrayLength, useMidpoints, beforeEpoch, _timePointParams.host.mjd);
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
@@ -111,13 +111,14 @@ void FMTimePoints::CalculateParameters(int arrayLength, bool useMidpoints, int b
     ComputeITRStoGCRS(arrayLength, tempParams.host);
 }
 
-void FMTimePoints::MultiplyMatrices(int arrayLength, GpopMatrixArray<double>& A,
-    GpopMatrixArray<double>& B, GpopMatrixArray<double>& out)
+void FMTimePoints::MultiplyMatrices(int arrayLength, GpopArray<GpopMatrix>& A,
+    GpopArray<GpopMatrix>& B, GpopArray<GpopMatrix>& out)
 {
     double alpha = 1.0;
     double beta = 0.0;
     cublasErrchk(cublasDgemmStridedBatched(*_cublasHandle, CUBLAS_OP_N, CUBLAS_OP_N, 3, 3, 3,
-        &alpha, A.get(), 3, 9, B.get(), 3, 9, &beta, out.get(), 3, 9, arrayLength));
+        &alpha, reinterpret_cast<double*>(A.data()), 3, 9, reinterpret_cast<double*>(B.data()), 3,
+        9, &beta, reinterpret_cast<double*>(out.data()), 3, 9, arrayLength));
 }
 
 // Multiplies rotation matrices to create the final ITRS to GCRS transformation matrix (eq. 5.1)
@@ -171,8 +172,9 @@ void FMTimePoints::ComputeITRStoGCRS(int arrayLength, TimePointTempParameters& t
 
 TimePointParametersSlice FMTimePoints::GetParametersDev(int stepNum)
 {
-    return { .ITRS_to_GCRS = _timePointParams.host.ITRS_to_GCRS.get() + stepNum * 9,
-        .mjd = _timePointParams.host.mjd.get() + stepNum };
+    return { .ITRS_to_GCRS
+        = reinterpret_cast<double*>(_timePointParams.host.ITRS_to_GCRS.data() + stepNum),
+        .mjd = _timePointParams.host.mjd.data() + stepNum };
 }
 
 TimeData FMTimePoints::GetStartTime() { return _startTime; }

@@ -70,8 +70,8 @@ void ClosestApproach::Initialize(const std::vector<std::array<double, 3>>& posit
     _partitionParams.copyToDev();
 
     // Allocate device memory and copy position and velocity data
-    _positions.allocDev(3 * positions.size());
-    _velocities.allocDev(3 * velocities.size());
+    _positions.allocDev(positions.size());
+    _velocities.allocDev(velocities.size());
     _positions.memcpy(positions.data(), _positions.size());
     _velocities.memcpy(velocities.data(), _velocities.size());
 
@@ -85,10 +85,10 @@ void ClosestApproach::Initialize(const std::vector<std::array<double, 3>>& posit
     _approachParams.copyToDev();
 
     // Allocate memory for the last step's positions, velocities and accelerations
-    _accelerations.allocDev(3 * _numEntities);
-    _lastPositions.allocDev(3 * _numEntities);
-    _lastVelocities.allocDev(3 * _numEntities);
-    _lastAccelerations.allocDev(3 * _numEntities);
+    _accelerations.allocDev(_numEntities);
+    _lastPositions.allocDev(_numEntities);
+    _lastVelocities.allocDev(_numEntities);
+    _lastAccelerations.allocDev(_numEntities);
 }
 
 void ClosestApproach::Propagate(int numSteps, bool verbose)
@@ -96,17 +96,18 @@ void ClosestApproach::Propagate(int numSteps, bool verbose)
     assert(_numEntities != 0); // Ensure initialized
     assert(numSteps > 0);
 
-    GpuPropagator propagator(_positions.get(), _velocities.get(), _numEntities, _cublasHandle,
-        _stepSize, _params, _forceModel, numSteps);
+    GpuPropagator propagator(reinterpret_cast<double*>(_positions.data()),
+        reinterpret_cast<double*>(_velocities.data()), _numEntities, _cublasHandle, _stepSize,
+        _params, _forceModel, numSteps);
 
     for (int step = 0; step < numSteps; step++) {
-        propagator.Step(nullptr, nullptr, _accelerations.get());
+        propagator.Step(nullptr, nullptr, reinterpret_cast<double*>(_accelerations.data()));
 
         int threadsPerBlock = 256;
         int blockCount = _partitionParams.host.numPairs / threadsPerBlock + 1;
-        UpdateClosestApproachKernel<<<blockCount, threadsPerBlock>>>(_partitionParams.dev,
+        UpdateClosestApproachKernel<<<blockCount, threadsPerBlock>>>(_partitionParams.dev(),
             _positions, _velocities, _accelerations, _lastPositions, _lastVelocities,
-            _lastAccelerations, _approachParams.dev, _totalNumSteps);
+            _lastAccelerations, _approachParams.dev(), _totalNumSteps);
         _totalNumSteps++;
         gpuErrchk(cudaGetLastError());
         gpuErrchk(cudaDeviceSynchronize());
@@ -131,7 +132,7 @@ void ClosestApproach::FindClosest(ClosestApproachData& closestApproaches)
     int threadsPerBlock = 256;
     int blockCount = _partitionParams.host.numPairs / threadsPerBlock + 1;
     CalculateClosestApproachesKernel<<<blockCount, threadsPerBlock>>>(
-        _partitionParams.dev, _approachParams.dev, _stepSize, _totalNumSteps, closestTimes);
+        _partitionParams.dev(), _approachParams.dev(), _stepSize, _totalNumSteps, closestTimes);
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
 
@@ -139,9 +140,9 @@ void ClosestApproach::FindClosest(ClosestApproachData& closestApproaches)
     GpopArray<double>::makeHostCopy(closestTimes, closestApproaches._times);
     GpopArray<double>::makeHostCopy(
         _approachParams.host.closestDistances, closestApproaches._distances);
-    GpopArray<double>::makeHostCopy(
+    GpopArray<GpopVector>::makeHostCopy(
         _approachParams.host.closestPositionsA, closestApproaches._positionsA);
-    GpopArray<double>::makeHostCopy(
+    GpopArray<GpopVector>::makeHostCopy(
         _approachParams.host.closestPositionsB, closestApproaches._positionsB);
 
     // Make a deep copy of the host partition parameters to return with the results

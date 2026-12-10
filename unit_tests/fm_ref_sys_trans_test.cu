@@ -28,7 +28,7 @@ void ExpectMatricesNear(
 {
     for (int i = 0; i < 3; ++i) {
         for (int j = 0; j < 3; ++j) {
-            EXPECT_NEAR(actual_matrix[SQ_C2IDX(i, j, 3)], sofa_matrix[i][j], tolerance);
+            EXPECT_NEAR(actual_matrix[C2IDX(i, j, 3)], sofa_matrix[i][j], tolerance);
         }
     }
 }

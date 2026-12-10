@@ -33,7 +33,7 @@ struct TimePointParameters {
     // International Terrestrial Reference System (ITRS) to Geocentric Celestial Reference System
     // (GCRS) transformation matrix. The inverse transformation (GCRS to ITRS) is the transpose of
     // this matrix, since it's orthogonal.
-    GpopMatrixArray<double> ITRS_to_GCRS;
+    GpopArray<GpopMatrix> ITRS_to_GCRS;
     GpopArray<double> mjd;
 
     TimePointParameters() { }
@@ -46,18 +46,18 @@ struct TimePointParameters {
 
 struct TimePointTempParameters {
     // 4 matrices, which multiplied give the Q(t) matrix
-    GpopMatrixArray<double> Q_R1;
-    GpopMatrixArray<double> Q_R2;
-    GpopMatrixArray<double> Q_R3;
-    GpopMatrixArray<double> Q_R4;
+    GpopArray<GpopMatrix> Q_R1;
+    GpopArray<GpopMatrix> Q_R2;
+    GpopArray<GpopMatrix> Q_R3;
+    GpopArray<GpopMatrix> Q_R4;
 
     // 3 matrices, which multiplied give the W(t) matrix
-    GpopMatrixArray<double> W_R1;
-    GpopMatrixArray<double> W_R2;
-    GpopMatrixArray<double> W_R3;
+    GpopArray<GpopMatrix> W_R1;
+    GpopArray<GpopMatrix> W_R2;
+    GpopArray<GpopMatrix> W_R3;
 
     // The R(t) matrix
-    GpopMatrixArray<double> R;
+    GpopArray<GpopMatrix> R;
 
     TimePointTempParameters(uint N)
     {
@@ -165,7 +165,7 @@ struct LeapSecondDataset {
     // Finds the active leap second offset (TAI - UTC) for a given MJD
     __host__ __device__ double getLeapSeconds(double target_mjd) const
     {
-        if (size == 0 || mjd_utc.get() == nullptr || leap_seconds.get() == nullptr) {
+        if (size == 0 || mjd_utc.data() == nullptr || leap_seconds.data() == nullptr) {
             return 0.0;
         }
 

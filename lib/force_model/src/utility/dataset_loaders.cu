@@ -82,8 +82,8 @@ void LoadNutationData(const std::string& filepath, NutationTables& dataset)
 
     dataset.j0.allocHost(j0.size());
     dataset.j1.allocHost(j1.size());
-    std::memcpy(dataset.j0.get(), j0.data(), j0.size() * sizeof(NutationTerm));
-    std::memcpy(dataset.j1.get(), j1.data(), j1.size() * sizeof(NutationTerm));
+    std::memcpy(dataset.j0.data(), j0.data(), j0.size() * sizeof(NutationTerm));
+    std::memcpy(dataset.j1.data(), j1.data(), j1.size() * sizeof(NutationTerm));
 }
 
 void LoadEOPData(const std::string& filepath, EOPDataset& dataset)

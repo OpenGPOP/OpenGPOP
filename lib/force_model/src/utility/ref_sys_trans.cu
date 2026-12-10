@@ -25,45 +25,45 @@ __host__ __device__ void CreateRotX(double angle, double* ptr)
 {
     double c = cos(angle);
     double s = sin(angle);
-    ptr[SQ_C2IDX(0, 0, 3)] = 1.0;
-    ptr[SQ_C2IDX(0, 1, 3)] = 0.0;
-    ptr[SQ_C2IDX(0, 2, 3)] = 0.0;
-    ptr[SQ_C2IDX(1, 0, 3)] = 0.0;
-    ptr[SQ_C2IDX(1, 1, 3)] = c;
-    ptr[SQ_C2IDX(1, 2, 3)] = s;
-    ptr[SQ_C2IDX(2, 0, 3)] = 0.0;
-    ptr[SQ_C2IDX(2, 1, 3)] = -s;
-    ptr[SQ_C2IDX(2, 2, 3)] = c;
+    ptr[C2IDX(0, 0, 3)] = 1.0;
+    ptr[C2IDX(0, 1, 3)] = 0.0;
+    ptr[C2IDX(0, 2, 3)] = 0.0;
+    ptr[C2IDX(1, 0, 3)] = 0.0;
+    ptr[C2IDX(1, 1, 3)] = c;
+    ptr[C2IDX(1, 2, 3)] = s;
+    ptr[C2IDX(2, 0, 3)] = 0.0;
+    ptr[C2IDX(2, 1, 3)] = -s;
+    ptr[C2IDX(2, 2, 3)] = c;
 }
 
 __host__ __device__ void CreateRotY(double angle, double* ptr)
 {
     double c = cos(angle);
     double s = sin(angle);
-    ptr[SQ_C2IDX(0, 0, 3)] = c;
-    ptr[SQ_C2IDX(0, 1, 3)] = 0.0;
-    ptr[SQ_C2IDX(0, 2, 3)] = -s;
-    ptr[SQ_C2IDX(1, 0, 3)] = 0.0;
-    ptr[SQ_C2IDX(1, 1, 3)] = 1.0;
-    ptr[SQ_C2IDX(1, 2, 3)] = 0.0;
-    ptr[SQ_C2IDX(2, 0, 3)] = s;
-    ptr[SQ_C2IDX(2, 1, 3)] = 0.0;
-    ptr[SQ_C2IDX(2, 2, 3)] = c;
+    ptr[C2IDX(0, 0, 3)] = c;
+    ptr[C2IDX(0, 1, 3)] = 0.0;
+    ptr[C2IDX(0, 2, 3)] = -s;
+    ptr[C2IDX(1, 0, 3)] = 0.0;
+    ptr[C2IDX(1, 1, 3)] = 1.0;
+    ptr[C2IDX(1, 2, 3)] = 0.0;
+    ptr[C2IDX(2, 0, 3)] = s;
+    ptr[C2IDX(2, 1, 3)] = 0.0;
+    ptr[C2IDX(2, 2, 3)] = c;
 }
 
 __host__ __device__ void CreateRotZ(double angle, double* ptr)
 {
     double c = cos(angle);
     double s = sin(angle);
-    ptr[SQ_C2IDX(0, 0, 3)] = c;
-    ptr[SQ_C2IDX(0, 1, 3)] = s;
-    ptr[SQ_C2IDX(0, 2, 3)] = 0.0;
-    ptr[SQ_C2IDX(1, 0, 3)] = -s;
-    ptr[SQ_C2IDX(1, 1, 3)] = c;
-    ptr[SQ_C2IDX(1, 2, 3)] = 0.0;
-    ptr[SQ_C2IDX(2, 0, 3)] = 0.0;
-    ptr[SQ_C2IDX(2, 1, 3)] = 0.0;
-    ptr[SQ_C2IDX(2, 2, 3)] = 1.0;
+    ptr[C2IDX(0, 0, 3)] = c;
+    ptr[C2IDX(0, 1, 3)] = s;
+    ptr[C2IDX(0, 2, 3)] = 0.0;
+    ptr[C2IDX(1, 0, 3)] = -s;
+    ptr[C2IDX(1, 1, 3)] = c;
+    ptr[C2IDX(1, 2, 3)] = 0.0;
+    ptr[C2IDX(2, 0, 3)] = 0.0;
+    ptr[C2IDX(2, 1, 3)] = 0.0;
+    ptr[C2IDX(2, 2, 3)] = 1.0;
 }
 
 // Computes the Greenwich Apparent Sidereal Time (GAST) using the Equation of Equinoxes method.

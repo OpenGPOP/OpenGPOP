@@ -131,18 +131,18 @@ void GravitySource::Initialize()
 
     _dataset.copyToDev();
 
-    _positionInITRS.allocDev(_numEntities * 3);
-    _accelerationInITRS.allocDev(_numEntities * 3);
+    _positionInITRS.allocDev(_numEntities);
+    _accelerationInITRS.allocDev(_numEntities);
 
     int threadsPerBlock = 256;
     int blockCount = TRI_SIZE(d.N) / threadsPerBlock + 1;
-    ComputeAuxiliaryCoefficientsKernel<<<blockCount, threadsPerBlock>>>(_dataset.dev);
+    ComputeAuxiliaryCoefficientsKernel<<<blockCount, threadsPerBlock>>>(_dataset.dev());
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
 
     // Make copies of Pbar diagonal for all entities, for simplicity
     blockCount = (_numEntities - 1) / threadsPerBlock + 1;
-    PopulatePbarDiagonalKernel<<<blockCount, threadsPerBlock>>>(_dataset.dev, _numEntities);
+    PopulatePbarDiagonalKernel<<<blockCount, threadsPerBlock>>>(_dataset.dev(), _numEntities);
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
 }
@@ -155,22 +155,22 @@ void GravitySource::ComputeAcceleration(
     // Change position frame from GCRS to ITRS (using the transpose)
     double alpha = 1.0;
     double beta = 0.0;
-    cublasErrchk(
-        cublasDgemvStridedBatched(*_handle, CUBLAS_OP_T, 3, 3, &alpha, timePoint.ITRS_to_GCRS, 3, 0,
-            devPosition, 1, 3, &beta, _positionInITRS.get(), 1, 3, _numEntities));
+    cublasErrchk(cublasDgemvStridedBatched(*_handle, CUBLAS_OP_T, 3, 3, &alpha,
+        timePoint.ITRS_to_GCRS, 3, 0, devPosition, 1, 3, &beta,
+        reinterpret_cast<double*>(_positionInITRS.data()), 1, 3, _numEntities));
 
     // Compute the table of normalized derived Legendre polynomials (Pbar)
     int threadsPerBlock = 256;
     int numOfThreads = _numEntities * _dataset.host.N;
     int blockCount = numOfThreads / threadsPerBlock + 1;
     ComputePbarKernel<<<blockCount, threadsPerBlock>>>(
-        _dataset.dev, _positionInITRS, _numEntities);
+        _dataset.dev(), _positionInITRS, _numEntities);
 
     // Compute Cm_bar and Sm_bar tables
     numOfThreads = _numEntities;
     blockCount = numOfThreads / threadsPerBlock + 1;
     ComputeCmSmKernel<<<blockCount, threadsPerBlock>>>(
-        _dataset.dev, _positionInITRS, _numEntities);
+        _dataset.dev(), _positionInITRS, _numEntities);
 
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
@@ -182,14 +182,14 @@ void GravitySource::ComputeAcceleration(
     numOfThreads = _numEntities;
     blockCount = numOfThreads / threadsPerBlock + 1;
     CalculateAcceleration<<<blockCount, threadsPerBlock>>>(
-        _dataset.dev, _positionInITRS, _numEntities, _accelerationInITRS);
+        _dataset.dev(), _positionInITRS, _numEntities, _accelerationInITRS);
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
 
     // Change position frame from ITRS to GCRS save to the summation matrix
-    cublasErrchk(
-        cublasDgemvStridedBatched(*_handle, CUBLAS_OP_N, 3, 3, &alpha, timePoint.ITRS_to_GCRS, 3, 0,
-            _accelerationInITRS.get(), 1, 3, &beta, out, 1, outStride * 3, _numEntities));
+    cublasErrchk(cublasDgemvStridedBatched(*_handle, CUBLAS_OP_N, 3, 3, &alpha,
+        timePoint.ITRS_to_GCRS, 3, 0, reinterpret_cast<double*>(_accelerationInITRS.data()), 1, 3,
+        &beta, out, 1, outStride * 3, _numEntities));
 }
 
 void GravitySource::SumM(double* devMjd)
@@ -198,7 +198,7 @@ void GravitySource::SumM(double* devMjd)
     int threadsPerBlock = 256;
     int numOfThreads = _numEntities * TRI_SIZE(_dataset.host.N);
     int blockCount = numOfThreads / threadsPerBlock + 1;
-    PrepareMSumKernel<<<blockCount, threadsPerBlock>>>(_dataset.dev, _numEntities, devMjd);
+    PrepareMSumKernel<<<blockCount, threadsPerBlock>>>(_dataset.dev(), _numEntities, devMjd);
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
 
@@ -208,14 +208,14 @@ void GravitySource::SumM(double* devMjd)
         = thrust::make_transform_iterator(counting_iter, TriangularCyclicLambda(_dataset.host.N));
 
     auto arraySize = _numEntities * TRI_SIZE(_dataset.host.N);
-    thrust::reduce_by_key(thrust::device, key_iter, key_iter + arraySize, _dataset.host.G.get(),
-        thrust::make_discard_iterator(), _dataset.host.G_temp.get());
-    thrust::reduce_by_key(thrust::device, key_iter, key_iter + arraySize, _dataset.host.H.get(),
-        thrust::make_discard_iterator(), _dataset.host.H_temp.get());
-    thrust::reduce_by_key(thrust::device, key_iter, key_iter + arraySize, _dataset.host.J.get(),
-        thrust::make_discard_iterator(), _dataset.host.J_temp.get());
-    thrust::reduce_by_key(thrust::device, key_iter, key_iter + arraySize, _dataset.host.K.get(),
-        thrust::make_discard_iterator(), _dataset.host.K_temp.get());
+    thrust::reduce_by_key(thrust::device, key_iter, key_iter + arraySize, _dataset.host.G.data(),
+        thrust::make_discard_iterator(), _dataset.host.G_temp.data());
+    thrust::reduce_by_key(thrust::device, key_iter, key_iter + arraySize, _dataset.host.H.data(),
+        thrust::make_discard_iterator(), _dataset.host.H_temp.data());
+    thrust::reduce_by_key(thrust::device, key_iter, key_iter + arraySize, _dataset.host.J.data(),
+        thrust::make_discard_iterator(), _dataset.host.J_temp.data());
+    thrust::reduce_by_key(thrust::device, key_iter, key_iter + arraySize, _dataset.host.K.data(),
+        thrust::make_discard_iterator(), _dataset.host.K_temp.data());
 }
 
 void GravitySource::SumN()
@@ -225,7 +225,7 @@ void GravitySource::SumN()
     int numOfThreads = _numEntities;
     int blockCount = numOfThreads / threadsPerBlock + 1;
     PrepareNSumKernel<<<blockCount, threadsPerBlock>>>(
-        _dataset.dev, _positionInITRS, _numEntities);
+        _dataset.dev(), _positionInITRS, _numEntities);
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
 
@@ -234,11 +234,11 @@ void GravitySource::SumN()
     auto key_iter = thrust::make_transform_iterator(counting_iter, SegmentLambda(_dataset.host.N));
     auto arraySize = _numEntities * _dataset.host.N;
     thrust::reduce_by_key(thrust::device, key_iter, key_iter + arraySize,
-        _dataset.host.G_temp.get(), thrust::make_discard_iterator(), _dataset.host.G.get());
+        _dataset.host.G_temp.data(), thrust::make_discard_iterator(), _dataset.host.G.data());
     thrust::reduce_by_key(thrust::device, key_iter, key_iter + arraySize,
-        _dataset.host.H_temp.get(), thrust::make_discard_iterator(), _dataset.host.H.get());
+        _dataset.host.H_temp.data(), thrust::make_discard_iterator(), _dataset.host.H.data());
     thrust::reduce_by_key(thrust::device, key_iter, key_iter + arraySize,
-        _dataset.host.J_temp.get(), thrust::make_discard_iterator(), _dataset.host.J.get());
+        _dataset.host.J_temp.data(), thrust::make_discard_iterator(), _dataset.host.J.data());
     thrust::reduce_by_key(thrust::device, key_iter, key_iter + arraySize,
-        _dataset.host.K_temp.get(), thrust::make_discard_iterator(), _dataset.host.K.get());
+        _dataset.host.K_temp.data(), thrust::make_discard_iterator(), _dataset.host.K.data());
 }
