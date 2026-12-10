@@ -74,23 +74,23 @@ void FMTimePoints::Initialize()
 {
     // Read datasets and place them in device memory
     // Nutation in longitude
-    DatasetLoaders::LoadNutationData(_dsFiles.nutationLon, _datasets.structure.nutDataset.lon);
-    _datasets.structure.nutDataset.lon.j0.moveToDev();
-    _datasets.structure.nutDataset.lon.j1.moveToDev();
+    DatasetLoaders::LoadNutationData(_dsFiles.nutationLon, _datasets.host.nutDataset.lon);
+    _datasets.host.nutDataset.lon.j0.moveToDev();
+    _datasets.host.nutDataset.lon.j1.moveToDev();
 
     // Nutation in obliquity
-    DatasetLoaders::LoadNutationData(_dsFiles.nutationObl, _datasets.structure.nutDataset.obl);
-    _datasets.structure.nutDataset.obl.j0.moveToDev();
-    _datasets.structure.nutDataset.obl.j1.moveToDev();
+    DatasetLoaders::LoadNutationData(_dsFiles.nutationObl, _datasets.host.nutDataset.obl);
+    _datasets.host.nutDataset.obl.j0.moveToDev();
+    _datasets.host.nutDataset.obl.j1.moveToDev();
 
     // EOP
-    DatasetLoaders::LoadEOPData(_dsFiles.eop, _datasets.structure.eopDataset);
-    _datasets.structure.eopDataset.records.moveToDev();
+    DatasetLoaders::LoadEOPData(_dsFiles.eop, _datasets.host.eopDataset);
+    _datasets.host.eopDataset.records.moveToDev();
 
     // Leap seconds
-    DatasetLoaders::LoadLeapSeconds(_dsFiles.leapSeconds, _datasets.structure.lsDataset);
-    _datasets.structure.lsDataset.leap_seconds.moveToDev();
-    _datasets.structure.lsDataset.mjd_utc.moveToDev();
+    DatasetLoaders::LoadLeapSeconds(_dsFiles.leapSeconds, _datasets.host.lsDataset);
+    _datasets.host.lsDataset.leap_seconds.moveToDev();
+    _datasets.host.lsDataset.mjd_utc.moveToDev();
 
     _datasets.copyToDev();
 }
@@ -103,13 +103,13 @@ void FMTimePoints::CalculateParameters(int arrayLength, bool useMidpoints, int b
 
     int threadsPerBlock = 256;
     int blockCount = arrayLength / threadsPerBlock + 1;
-    TimePointParamsKernel<<<blockCount, threadsPerBlock>>>(_datasets.ptr, tempParams.ptr,
+    TimePointParamsKernel<<<blockCount, threadsPerBlock>>>(_datasets.dev, tempParams.dev,
         _startTime, _stepSize, arrayLength, useMidpoints, beforeEpoch,
-        _timePointParams.structure.mjd.get());
+        _timePointParams.host.mjd.get());
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
 
-    ComputeITRStoGCRS(arrayLength, tempParams.structure);
+    ComputeITRStoGCRS(arrayLength, tempParams.host);
 }
 
 void FMTimePoints::MultiplyMatrices(int arrayLength, GpopMatrixArray<double>& A,
@@ -133,7 +133,7 @@ void FMTimePoints::ComputeITRStoGCRS(int arrayLength, TimePointTempParameters& t
     MultiplyMatrices(arrayLength, //
         tempParams.Q_R1, //
         tempParams.Q_R2, //
-        _timePointParams.structure.ITRS_to_GCRS // Store temporarily in ITRS_to_GCRS
+        _timePointParams.host.ITRS_to_GCRS // Store temporarily in ITRS_to_GCRS
     );
     MultiplyMatrices(arrayLength, //
         tempParams.Q_R3, //
@@ -141,7 +141,7 @@ void FMTimePoints::ComputeITRStoGCRS(int arrayLength, TimePointTempParameters& t
         tempParams.Q_R2 // Store temporarily in Q_R2, since it's no longer needed
     );
     MultiplyMatrices(arrayLength, //
-        _timePointParams.structure.ITRS_to_GCRS, // Q_R1 * Q_R2
+        _timePointParams.host.ITRS_to_GCRS, // Q_R1 * Q_R2
         tempParams.Q_R2, // Q_R3 * Q_R4
         tempParams.Q_R1 // Q_R1 now contains the final Q(t)
     );
@@ -150,10 +150,10 @@ void FMTimePoints::ComputeITRStoGCRS(int arrayLength, TimePointTempParameters& t
     MultiplyMatrices(arrayLength, //
         tempParams.W_R1, //
         tempParams.W_R2, //
-        _timePointParams.structure.ITRS_to_GCRS // Store temporarily in ITRS_to_GCRS
+        _timePointParams.host.ITRS_to_GCRS // Store temporarily in ITRS_to_GCRS
     );
     MultiplyMatrices(arrayLength, //
-        _timePointParams.structure.ITRS_to_GCRS, // W_R1 * W_R2
+        _timePointParams.host.ITRS_to_GCRS, // W_R1 * W_R2
         tempParams.W_R3, //
         tempParams.W_R1 // W_R1 now contains the final W(t)
     );
@@ -166,14 +166,14 @@ void FMTimePoints::ComputeITRStoGCRS(int arrayLength, TimePointTempParameters& t
     MultiplyMatrices(arrayLength, //
         tempParams.Q_R2, // Q(t) * R(t)
         tempParams.W_R1, // W(t)
-        _timePointParams.structure.ITRS_to_GCRS // Final transformation matrix
+        _timePointParams.host.ITRS_to_GCRS // Final transformation matrix
     );
 }
 
 TimePointParametersSlice FMTimePoints::GetParametersDev(int stepNum)
 {
-    return { .ITRS_to_GCRS = _timePointParams.structure.ITRS_to_GCRS.get() + stepNum * 9,
-        .mjd = _timePointParams.structure.mjd.get() + stepNum };
+    return { .ITRS_to_GCRS = _timePointParams.host.ITRS_to_GCRS.get() + stepNum * 9,
+        .mjd = _timePointParams.host.mjd.get() + stepNum };
 }
 
 TimeData FMTimePoints::GetStartTime() { return _startTime; }

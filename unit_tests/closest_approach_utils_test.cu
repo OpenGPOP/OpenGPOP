@@ -19,13 +19,6 @@
 #include <cuda_runtime_api.h>
 #include <gtest/gtest.h>
 
-void FreePartitionParameters(PartitionParameters& params)
-{
-    delete[] params.setOffsets;
-    delete[] params.numHigherIds;
-    delete[] params.mapOffsets;
-}
-
 TEST(MonteCarloUtilsTest, PartitionTest_ParameterCalculation)
 {
     std::vector<unsigned> setIds { 0, 0, 0, 1, 1, 2, 2, 2, 3, 3 };
@@ -42,8 +35,6 @@ TEST(MonteCarloUtilsTest, PartitionTest_ParameterCalculation)
         EXPECT_EQ(params.numHigherIds[i], expected_numHigherIds[i]);
         EXPECT_EQ(params.mapOffsets[i], expected_mapOffsets[i]);
     }
-
-    FreePartitionParameters(params);
 }
 
 TEST(MonteCarloUtilsTest, PartitionTest_ParameterCalculationInvalid)
@@ -64,7 +55,7 @@ TEST(MonteCarloUtilsTest, PartitionTest_ValidPairs)
     std::vector<unsigned> setIds { 0, 0, 0, 1, 1, 1, 2 };
     PartitionParameters params;
     EXPECT_TRUE(params.Calculate(setIds));
-    params.setIds = setIds.data();
+    params.setIds.memcpy(setIds.data(), setIds.size());
 
     EXPECT_EQ(params.GetPartitionMapIdx(0, 3), 0);
     EXPECT_EQ(params.GetPartitionMapIdx(1, 6), 7);
@@ -92,8 +83,6 @@ TEST(MonteCarloUtilsTest, PartitionTest_ValidPairs)
     EXPECT_TRUE(params.GetPartitionMapPair(14, idxA, idxB));
     EXPECT_EQ(idxA, 5u);
     EXPECT_EQ(idxB, 6u);
-
-    FreePartitionParameters(params);
 }
 
 TEST(MonteCarloUtilsTest, PartitionTest_OneSetNoPairs)
@@ -101,15 +90,13 @@ TEST(MonteCarloUtilsTest, PartitionTest_OneSetNoPairs)
     std::vector<unsigned> setIds { 0, 0, 0, 0 };
     PartitionParameters params;
     EXPECT_TRUE(params.Calculate(setIds));
-    params.setIds = setIds.data();
+    params.setIds.memcpy(setIds.data(), setIds.size());
 
     EXPECT_EQ(params.numSets, 1u);
     EXPECT_EQ(params.numPairs, 0u);
     EXPECT_EQ(params.setOffsets[0], 0u);
     EXPECT_EQ(params.numHigherIds[0], 0u);
     EXPECT_EQ(params.mapOffsets[0], 0u);
-
-    FreePartitionParameters(params);
 }
 
 TEST(MonteCarloUtilsTest, PartitionTest_InvalidPairs)
@@ -117,15 +104,13 @@ TEST(MonteCarloUtilsTest, PartitionTest_InvalidPairs)
     std::vector<unsigned> setIds { 0, 0, 0, 1, 1, 2, 2, 2, 3, 3 };
     PartitionParameters params;
     EXPECT_TRUE(params.Calculate(setIds));
-    params.setIds = setIds.data();
+    params.setIds.memcpy(setIds.data(), setIds.size());
 
     EXPECT_EQ(params.GetPartitionMapIdx(0, 1), -1);
     EXPECT_EQ(params.GetPartitionMapIdx(8, 9), -1);
 
     unsigned idxA, idxB;
     EXPECT_FALSE(params.GetPartitionMapPair(37, idxA, idxB));
-
-    FreePartitionParameters(params);
 }
 
 TEST(MonteCarloUtilsTest, HermitePolynomial_ConstantPosition)

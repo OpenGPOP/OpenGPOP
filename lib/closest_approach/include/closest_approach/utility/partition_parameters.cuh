@@ -16,6 +16,7 @@
 
 #pragma once
 
+#include "types/Memory.hpp"
 #include <cstring>
 #include <cuda_runtime.h>
 #include <vector>
@@ -24,19 +25,22 @@ struct PartitionParameters {
     unsigned numSets;
     unsigned numPairs;
 
-    unsigned* setIds = nullptr;
+    // unsigned* setIds = nullptr;
+    GpopArray<unsigned> setIds;
 
     // Offsets of the beginnings of each set in the setIds array
     // e.g.
     // setIds     = [ 0 0 0 1 1 2 2 2 3 3 ]
     // setOffsets = [ 0 3 5 8 ]
-    unsigned* setOffsets = nullptr;
+    // unsigned* setOffsets = nullptr;
+    GpopArray<unsigned> setOffsets;
 
     // The number of elements with higher setIds
     // e.g.
     // setIds       = [ 0 0 0 1 1 2 2 2 3 3 ]
     // numHigherIds = [ 7 5 2 0 ]
-    unsigned* numHigherIds = nullptr;
+    // unsigned* numHigherIds = nullptr;
+    GpopArray<unsigned> numHigherIds;
 
     // Offsets of the beginnings of each set in the partition map array.
     // Equivalent to exclusive cummulation of setSize[set] * numHigherIds[set]
@@ -45,7 +49,8 @@ struct PartitionParameters {
     // setSize      = [ 3  2  3  2  ]
     // numHigherIds = [ 7  5  2  0  ]
     // mapOffsets   = [ 0  21 31 37 ]
-    unsigned* mapOffsets = nullptr;
+    // unsigned* mapOffsets = nullptr;
+    GpopArray<unsigned> mapOffsets;
 
     inline __host__ __device__ int GetPartitionMapIdx(unsigned idxA, unsigned idxB)
     {
@@ -90,7 +95,7 @@ struct PartitionParameters {
         return true;
     }
 
-    // Calculates the PartitionParameters structure and fills it, apart from the setIds array.
+    // Calculates the PartitionParameters structure and fills it.
     inline __host__ bool Calculate(std::vector<unsigned> setIds)
     {
         std::vector<unsigned> setOffsets;
@@ -123,22 +128,16 @@ struct PartitionParameters {
 
         this->numSets = static_cast<unsigned>(setOffsets.size());
         this->numPairs = mapOffsets.back();
-        this->setIds = new unsigned[setIds.size()];
-        this->setOffsets = new unsigned[this->numSets];
-        this->numHigherIds = new unsigned[this->numSets];
-        this->mapOffsets = new unsigned[this->numSets];
-        std::memcpy(this->setIds, setIds.data(), setIds.size() * sizeof(unsigned));
-        std::memcpy(this->setOffsets, setOffsets.data(), this->numSets * sizeof(unsigned));
-        std::memcpy(this->numHigherIds, numHigherIds.data(), this->numSets * sizeof(unsigned));
-        std::memcpy(this->mapOffsets, mapOffsets.data(), this->numSets * sizeof(unsigned));
-        return true;
-    }
 
-    void hostFree()
-    {
-        delete[] setIds;
-        delete[] setOffsets;
-        delete[] numHigherIds;
-        delete[] mapOffsets;
+        this->setIds.allocHost(setIds.size());
+        this->setOffsets.allocHost(this->numSets);
+        this->numHigherIds.allocHost(this->numSets);
+        this->mapOffsets.allocHost(this->numSets);
+
+        this->setIds.memcpy(setIds.data(), setIds.size());
+        this->setOffsets.memcpy(setOffsets.data(), this->numSets);
+        this->numHigherIds.memcpy(numHigherIds.data(), this->numSets);
+        this->mapOffsets.memcpy(mapOffsets.data(), this->numSets);
+        return true;
     }
 };

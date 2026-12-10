@@ -270,7 +270,6 @@ void LoadGravityModel(const std::string& filepath, GravityDataset& dataset)
     // 2. Allocate Arrays
     size_t totalElements = TRI_SIZE(dataset.N);
     dataset.Cnm.allocHost(totalElements);
-    dataset.Cnm.allocHost(totalElements);
     dataset.Snm.allocHost(totalElements);
     dataset.is_gfct.allocHost(totalElements);
     dataset.trnd_C.allocHost(totalElements);

@@ -16,126 +16,13 @@
 
 #pragma once
 #include "gpu_utils/gpu_utils.cuh"
+#include "types/Memory.hpp"
 #include "types/Parameters.hpp"
 #include <array>
 #include <cstddef>
 #include <cstring>
 #include <cuda_runtime_api.h>
 #include <utility>
-
-template <typename T> struct GpopStruct {
-    T structure;
-    T* ptr = nullptr;
-
-    template <typename... Args>
-    GpopStruct(Args&&... args)
-        : structure(std::forward<Args>(args)...)
-    {
-        gpuErrchk(cudaMalloc(&ptr, sizeof(T)));
-        gpuErrchk(cudaMemcpy(ptr, &structure, sizeof(T), cudaMemcpyHostToDevice));
-    }
-    ~GpopStruct() { CUDA_SAFE_FREE(ptr); }
-
-    void copyToDev() { gpuErrchk(cudaMemcpy(ptr, &structure, sizeof(T), cudaMemcpyHostToDevice)); }
-
-    // Destroys the structure and constructs a new one in its place
-    template <typename... Args> void emplace(Args&&... args)
-    {
-        structure.~T();
-        new (&structure) T(std::forward<Args>(args)...);
-        gpuErrchk(cudaMemcpy(ptr, &structure, sizeof(T), cudaMemcpyHostToDevice));
-    }
-
-    GpopStruct(const GpopStruct&) = delete;
-    GpopStruct& operator=(const GpopStruct&) = delete;
-};
-
-template <typename T> struct GpopArray {
-    GpopArray() { }
-    ~GpopArray()
-    {
-        if (_isDev) {
-            CUDA_SAFE_FREE(_ptr);
-        } else {
-            delete[] _ptr;
-        }
-    }
-
-    __host__ void allocDev(uint N)
-    {
-        if (_ptr)
-            return;
-        gpuErrchk(cudaMalloc(&_ptr, N * sizeof(T)));
-        _N = N;
-        _isDev = true;
-    }
-    __host__ void allocHost(uint N)
-    {
-        if (_ptr)
-            return;
-        _ptr = new T[N]();
-        _N = N;
-    };
-
-    __host__ void moveToDev()
-    {
-        if (!_ptr || _isDev)
-            return;
-        T* hostPtr = _ptr;
-        gpuErrchk(cudaMalloc(&_ptr, _N * sizeof(T)));
-        gpuErrchk(cudaMemcpy(_ptr, hostPtr, _N * sizeof(T), cudaMemcpyHostToDevice));
-        delete[] hostPtr;
-        _isDev = true;
-    }
-
-    __host__ void set(void* hostPtr, size_t count)
-    {
-        if (!_ptr)
-            return;
-        if (_isDev) {
-            gpuErrchk(cudaMemcpy(_ptr, hostPtr, count * sizeof(T), cudaMemcpyHostToDevice));
-        } else
-            std::memcpy(_ptr, hostPtr, count * sizeof(T));
-    }
-
-    __host__ __device__ bool isDev() const { return _isDev; }
-    __host__ __device__ T* get() const { return _ptr; }
-    __host__ __device__ T& operator[](size_t i) const { return _ptr[i]; }
-    __host__ __device__ uint size() const { return _N; }
-
-    GpopArray(const GpopArray&) = delete;
-    GpopArray& operator=(const GpopArray&) = delete;
-
-private:
-    bool _isDev = false;
-    T* _ptr = nullptr;
-    uint _N = 0;
-};
-
-template <typename T> struct GpopMatrixArray {
-    GpopMatrixArray() { }
-
-    __host__ void allocDev(uint matrix_count) { array.allocDev(matrix_count * dim * dim); }
-    __host__ void allocHost(uint matrix_count) { array.allocHost(matrix_count * dim * dim); }
-
-    __host__ __device__ bool isDev() { return array.isDev(); }
-    __host__ __device__ T* get() { return array.get(); }
-
-    __host__ __device__ T* at(uint i)
-    {
-        T* ptr = array.get();
-        if (!ptr)
-            return nullptr;
-        return ptr + i * dim * dim;
-    }
-
-    GpopMatrixArray(const GpopMatrixArray&) = delete;
-    GpopMatrixArray& operator=(const GpopMatrixArray&) = delete;
-
-private:
-    static constexpr int dim = 3;
-    GpopArray<T> array;
-};
 
 struct TimePointParametersSlice {
     double* ITRS_to_GCRS;

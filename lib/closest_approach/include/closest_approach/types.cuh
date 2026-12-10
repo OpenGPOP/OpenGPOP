@@ -18,24 +18,18 @@
 
 #include "closest_approach/utility/partition_parameters.cuh"
 #include "gpu_utils/gpu_utils.cuh"
+#include "types/Memory.hpp"
 
 struct Arrays3D {
-    double* x;
-    double* y;
-    double* z;
+    GpopArray<double> x;
+    GpopArray<double> y;
+    GpopArray<double> z;
 
-    void cudaAllocate(size_t memSize)
+    void allocDev(size_t N)
     {
-        gpuErrchk(cudaMalloc(&x, memSize));
-        gpuErrchk(cudaMalloc(&y, memSize));
-        gpuErrchk(cudaMalloc(&z, memSize));
-    }
-
-    void cudaFree()
-    {
-        CUDA_SAFE_FREE(x);
-        CUDA_SAFE_FREE(y);
-        CUDA_SAFE_FREE(z);
+        x.allocDev(N);
+        y.allocDev(N);
+        z.allocDev(N);
     }
 };
 
@@ -44,18 +38,11 @@ struct ObjectData {
     Arrays3D velocity;
     Arrays3D acceleration;
 
-    void cudaAllocate(size_t memSize)
+    void allocDev(size_t N)
     {
-        position.cudaAllocate(memSize);
-        velocity.cudaAllocate(memSize);
-        acceleration.cudaAllocate(memSize);
-    }
-
-    void cudaFree()
-    {
-        position.cudaFree();
-        velocity.cudaFree();
-        acceleration.cudaFree();
+        position.allocDev(N);
+        velocity.allocDev(N);
+        acceleration.allocDev(N);
     }
 };
 
@@ -63,50 +50,33 @@ struct Objects {
     ObjectData o1;
     ObjectData o2;
 
-    void cudaAllocate(size_t memSize)
+    void allocDev(size_t N)
     {
-        o1.cudaAllocate(memSize);
-        o2.cudaAllocate(memSize);
-    }
-
-    void cudaFree()
-    {
-        o1.cudaFree();
-        o2.cudaFree();
+        o1.allocDev(N);
+        o2.allocDev(N);
     }
 };
 
 struct ApproachParameters {
-    unsigned int* closestSteps;
-    double* closestDistances;
-
-    double* closestPositionsA;
-    double* closestPositionsB;
+    GpopArray<unsigned> closestSteps;
+    GpopArray<double> closestDistances;
+    GpopArray<double> closestPositionsA;
+    GpopArray<double> closestPositionsB;
 
     Objects closest;
     Objects before;
     Objects after;
 
-    void cudaAllocate(unsigned pairNum)
+    void allocDev(unsigned pairNum)
     {
-        gpuErrchk(cudaMalloc(&closestDistances, sizeof(double) * pairNum));
-        gpuErrchk(cudaMalloc(&closestSteps, sizeof(int) * pairNum));
-        gpuErrchk(cudaMalloc(&closestPositionsA, sizeof(double) * pairNum * 3));
-        gpuErrchk(cudaMalloc(&closestPositionsB, sizeof(double) * pairNum * 3));
-        closest.cudaAllocate(sizeof(double) * pairNum);
-        before.cudaAllocate(sizeof(double) * pairNum);
-        after.cudaAllocate(sizeof(double) * pairNum);
-    }
+        closestSteps.allocDev(pairNum);
+        closestDistances.allocDev(pairNum);
+        closestPositionsA.allocDev(pairNum * 3);
+        closestPositionsB.allocDev(pairNum * 3);
 
-    void cudaFree()
-    {
-        CUDA_SAFE_FREE(closestDistances);
-        CUDA_SAFE_FREE(closestSteps);
-        CUDA_SAFE_FREE(closestPositionsA);
-        CUDA_SAFE_FREE(closestPositionsB);
-        closest.cudaFree();
-        before.cudaFree();
-        after.cudaFree();
+        closest.allocDev(pairNum);
+        before.allocDev(pairNum);
+        after.allocDev(pairNum);
     }
 };
 
@@ -121,38 +91,18 @@ struct Approach {
 class ClosestApproachData {
     friend class ClosestApproach;
 
-    double* _distances = nullptr;
-    double* _times = nullptr;
-    double* _positionsA = nullptr;
-    double* _positionsB = nullptr;
+    GpopArray<double> _distances;
+    GpopArray<double> _times;
+    GpopArray<double> _positionsA;
+    GpopArray<double> _positionsB;
     PartitionParameters _partParams;
-
-    inline void Populate(PartitionParameters partParams, double* distances, double* times,
-        double* positionsA, double* positionsB)
-    {
-        Free();
-        _partParams = partParams;
-        _distances = distances;
-        _times = times;
-        _positionsA = positionsA;
-        _positionsB = positionsB;
-    }
-
-    void Free()
-    {
-        delete[] _distances;
-        delete[] _times;
-        delete[] _positionsA;
-        delete[] _positionsB;
-        _partParams.hostFree();
-    }
 
 public:
     // Returns the closest approach between objA and objB. If the pair is invalid (was not
     // included in the partition) or the structure was not populated, { -1.0, -1.0 } is returned.
     inline Approach Get(unsigned objA, unsigned objB)
     {
-        if (_distances == nullptr || _times == nullptr) {
+        if (_distances.get() == nullptr || _times.get() == nullptr) {
             return { -1.0, -1.0, { -1.0, -1.0, -1.0 }, { -1.0, -1.0, -1.0 } }; // Not populated
         }
         if (objA == objB) {
@@ -167,6 +117,4 @@ public:
         return { _distances[idx], _times[idx], { posA[0], posA[1], posA[2] },
             { posB[0], posB[1], posB[2] } };
     }
-
-    inline ~ClosestApproachData() { Free(); }
 };

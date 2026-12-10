@@ -20,18 +20,19 @@
 #include "closest_approach/utility/partition_parameters.cuh"
 #include "cublas_v2.h"
 #include "force_model/iforce_model.cuh"
+#include "types/Memory.hpp"
 #include "types/Parameters.hpp"
 #include <cassert>
 #include <cstdlib>
 #include <cuda_runtime.h>
 #include <vector>
 
-__global__ void UpdateClosestApproachKernel(PartitionParameters partitionParams, double* pos,
+__global__ void UpdateClosestApproachKernel(PartitionParameters* partitionParams, double* pos,
     double* vel, double* acc, double* lastPos, double* lastVel, double* lastAcc,
-    ApproachParameters ap, unsigned stepNum);
+    ApproachParameters* ap, unsigned stepNum);
 
-__global__ void CalculateClosestApproachesKernel(PartitionParameters partParams,
-    ApproachParameters appParams, double stepSize, unsigned totalSteps, double* closestTimes);
+__global__ void CalculateClosestApproachesKernel(PartitionParameters* partitionParams,
+    ApproachParameters* appParams, double stepSize, unsigned totalSteps, double* closestTimes);
 
 class ClosestApproach {
 public:
@@ -44,7 +45,6 @@ public:
     {
         assert(stepSize > 0);
     }
-    ~ClosestApproach();
 
     // Initializes simulation parameters and allocates memory on the device. The positions and
     // velocities vectors must be of the same size. The setIndices vector must be of size equal to
@@ -72,17 +72,16 @@ private:
     double _lastNumSteps = 0;
 
     unsigned _numEntities = 0;
-    double* _devPositions;
-    double* _devVelocities;
-    double* _devAccelerations;
+    GpopArray<double> _positions;
+    GpopArray<double> _velocities;
+    GpopArray<double> _accelerations;
 
-    double* _devLastPositions;
-    double* _devLastVelocities;
-    double* _devLastAccelerations;
+    GpopArray<double> _lastPositions;
+    GpopArray<double> _lastVelocities;
+    GpopArray<double> _lastAccelerations;
 
     IForceModel& _forceModel;
 
-    PartitionParameters _hostPartitionParams;
-    PartitionParameters _devPartitionParams;
-    ApproachParameters _devApproachParams;
+    GpopStruct<PartitionParameters> _partitionParams;
+    GpopStruct<ApproachParameters> _approachParams;
 };
