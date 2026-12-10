@@ -108,17 +108,7 @@ void FMTimePoints::CalculateParameters(int arrayLength, bool useMidpoints, int b
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
 
-    ComputeITRStoGCRS(arrayLength, tempParams.host);
-}
-
-void FMTimePoints::MultiplyMatrices(int arrayLength, GpopArray<GpopMatrix>& A,
-    GpopArray<GpopMatrix>& B, GpopArray<GpopMatrix>& out)
-{
-    double alpha = 1.0;
-    double beta = 0.0;
-    cublasErrchk(cublasDgemmStridedBatched(*_cublasHandle, CUBLAS_OP_N, CUBLAS_OP_N, 3, 3, 3,
-        &alpha, reinterpret_cast<double*>(A.data()), 3, 9, reinterpret_cast<double*>(B.data()), 3,
-        9, &beta, reinterpret_cast<double*>(out.data()), 3, 9, arrayLength));
+    ComputeITRStoGCRS(tempParams.host);
 }
 
 // Multiplies rotation matrices to create the final ITRS to GCRS transformation matrix (eq. 5.1)
@@ -127,43 +117,43 @@ void FMTimePoints::MultiplyMatrices(int arrayLength, GpopArray<GpopMatrix>& A,
 // IERS Conventions 2010 Chapter 5 - Transformation between the International Terrestrial Reference
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
-void FMTimePoints::ComputeITRStoGCRS(int arrayLength, TimePointTempParameters& tempParams)
+void FMTimePoints::ComputeITRStoGCRS(TimePointTempParameters& tempParams)
 {
     // Calculate Q(t) matrix (ch. 5.4.5)
-    MultiplyMatrices(arrayLength, //
+    mul(*_cublasHandle, //
         tempParams.Q_R1, //
         tempParams.Q_R2, //
         _timePointParams.host.ITRS_to_GCRS // Store temporarily in ITRS_to_GCRS
     );
-    MultiplyMatrices(arrayLength, //
+    mul(*_cublasHandle, //
         tempParams.Q_R3, //
         tempParams.Q_R4, //
         tempParams.Q_R2 // Store temporarily in Q_R2, since it's no longer needed
     );
-    MultiplyMatrices(arrayLength, //
+    mul(*_cublasHandle, //
         _timePointParams.host.ITRS_to_GCRS, // Q_R1 * Q_R2
         tempParams.Q_R2, // Q_R3 * Q_R4
         tempParams.Q_R1 // Q_R1 now contains the final Q(t)
     );
 
     // Calculate W(t) matrix (ch. 5.4.1)
-    MultiplyMatrices(arrayLength, //
+    mul(*_cublasHandle, //
         tempParams.W_R1, //
         tempParams.W_R2, //
         _timePointParams.host.ITRS_to_GCRS // Store temporarily in ITRS_to_GCRS
     );
-    MultiplyMatrices(arrayLength, //
+    mul(*_cublasHandle, //
         _timePointParams.host.ITRS_to_GCRS, // W_R1 * W_R2
         tempParams.W_R3, //
         tempParams.W_R1 // W_R1 now contains the final W(t)
     );
     // Calculate the final transformation matrix Q(t) * R(t) * W(t)
-    MultiplyMatrices(arrayLength, //
+    mul(*_cublasHandle, //
         tempParams.Q_R1, // Q(t)
         tempParams.R, //
         tempParams.Q_R2 // Q(t) * R(t)
     );
-    MultiplyMatrices(arrayLength, //
+    mul(*_cublasHandle, //
         tempParams.Q_R2, // Q(t) * R(t)
         tempParams.W_R1, // W(t)
         _timePointParams.host.ITRS_to_GCRS // Final transformation matrix
@@ -172,8 +162,7 @@ void FMTimePoints::ComputeITRStoGCRS(int arrayLength, TimePointTempParameters& t
 
 TimePointParametersSlice FMTimePoints::GetParametersDev(int stepNum)
 {
-    return { .ITRS_to_GCRS
-        = reinterpret_cast<double*>(_timePointParams.host.ITRS_to_GCRS.data() + stepNum),
+    return { .ITRS_to_GCRS = _timePointParams.host.ITRS_to_GCRS.data() + stepNum,
         .mjd = _timePointParams.host.mjd.data() + stepNum };
 }
 

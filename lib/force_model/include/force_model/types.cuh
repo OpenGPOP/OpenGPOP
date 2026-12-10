@@ -25,7 +25,7 @@
 #include <utility>
 
 struct TimePointParametersSlice {
-    double* ITRS_to_GCRS;
+    GpopMatrix* ITRS_to_GCRS;
     double* mjd;
 };
 

@@ -151,13 +151,12 @@ void GravitySource::ComputeAcceleration(
     double* devPosition, double* devVelocity, int stepNum, double* out, int outStride)
 {
     auto timePoint = _time_points->GetParametersDev(stepNum);
+    GpopArrayDev<GpopMatrix> itrsToGcrs { timePoint.ITRS_to_GCRS, 1 };
+    GpopArrayDev<GpopVector> posGcrs { reinterpret_cast<GpopVector*>(devPosition),
+        static_cast<uint>(_numEntities) };
 
     // Change position frame from GCRS to ITRS (using the transpose)
-    double alpha = 1.0;
-    double beta = 0.0;
-    cublasErrchk(cublasDgemvStridedBatched(*_handle, CUBLAS_OP_T, 3, 3, &alpha,
-        timePoint.ITRS_to_GCRS, 3, 0, devPosition, 1, 3, &beta,
-        reinterpret_cast<double*>(_positionInITRS.data()), 1, 3, _numEntities));
+    mul(*_handle, itrsToGcrs, posGcrs, _positionInITRS, true);
 
     // Compute the table of normalized derived Legendre polynomials (Pbar)
     int threadsPerBlock = 256;
@@ -186,10 +185,10 @@ void GravitySource::ComputeAcceleration(
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
 
-    // Change position frame from ITRS to GCRS save to the summation matrix
-    cublasErrchk(cublasDgemvStridedBatched(*_handle, CUBLAS_OP_N, 3, 3, &alpha,
-        timePoint.ITRS_to_GCRS, 3, 0, reinterpret_cast<double*>(_accelerationInITRS.data()), 1, 3,
-        &beta, out, 1, outStride * 3, _numEntities));
+    // Change acceleration frame from ITRS to GCRS and save to the summation matrix
+    GpopArrayDev<GpopVector> accOut { reinterpret_cast<GpopVector*>(out),
+        static_cast<uint>(_numEntities) };
+    mul(*_handle, itrsToGcrs, _accelerationInITRS, accOut, false, outStride);
 }
 
 void GravitySource::SumM(double* devMjd)

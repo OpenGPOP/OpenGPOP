@@ -30,16 +30,16 @@ protected:
     DatasetFilePaths dsFiles = { };
 
     // Variables for the mock's identity matrix on the device
-    double* devIdentityMatrix = nullptr;
+    GpopMatrix* devIdentityMatrix = nullptr;
     TimePointParametersSlice default_params;
 
     void SetUp() override
     {
         cublasStatus_t stat = cublasCreate(&cublasHandle);
         ASSERT_EQ(stat, CUBLAS_STATUS_SUCCESS);
-        const double hostIdentityMatrix[9] = { 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 };
-        ASSERT_EQ(cudaMalloc((void**)&devIdentityMatrix, 9 * sizeof(double)), cudaSuccess);
-        ASSERT_EQ(cudaMemcpy(devIdentityMatrix, hostIdentityMatrix, 9 * sizeof(double),
+        const GpopMatrix hostIdentityMatrix { { 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 } };
+        ASSERT_EQ(cudaMalloc((void**)&devIdentityMatrix, sizeof(GpopMatrix)), cudaSuccess);
+        ASSERT_EQ(cudaMemcpy(devIdentityMatrix, &hostIdentityMatrix, sizeof(GpopMatrix),
                       cudaMemcpyHostToDevice),
             cudaSuccess);
         default_params.ITRS_to_GCRS = devIdentityMatrix;
