@@ -16,7 +16,9 @@
 
 #pragma once
 
+#include "types/Memory.hpp"
 #include <cuda_runtime.h>
 
-__global__ void UpdateSmallSKernel(
-    double* smallS, double* accelerationMatrix, double* prevSmallS, uint numSatellites);
+__global__ void UpdateSmallSKernel(GpopArrayDev<GpopVector> smallS,
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> accelerationMatrix,
+    GpopArrayDev<GpopVector> prevSmallS, uint numSatellites);

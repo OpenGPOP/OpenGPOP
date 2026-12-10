@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
+#include "types/Memory.hpp"
 
 // A common interface for all acceleration sources
 struct IAccelerationSource {
@@ -23,12 +24,13 @@ struct IAccelerationSource {
     virtual void Initialize() = 0;
 
     // Computes the acceleration coming from a source and returns the vectors to the out array,
-    // placed every outStride * 3 elements.
+    // placed every outStride elements.
     //
-    // For outStride = 1: out = { ax1, ay1, az1, ax2, ay2, az2, ax3, ay3, az3, ... }
-    // For outStride = 2: out = { ax1, ay1, az1, ___, ___, ___, ax2, ay2, az2, ___, ___, ___, ... }
+    // For outStride = 1: out = { a1, a2, a3, ... }
+    // For outStride = 2: out = { a1, ___, a2, ___, ... }
     // where ___ are left as before
-    virtual void ComputeAcceleration(
-        double* devPosition, double* devVelocity, int stepNum, double* out, int outStride)
+    virtual void ComputeAcceleration(GpopArrayDev<GpopVector> devPosition,
+        GpopArrayDev<GpopVector> devVelocity, int stepNum, GpopArrayDev<GpopVector> out,
+        int outStride)
         = 0;
 };

@@ -8,4 +8,6 @@ target_include_directories(${NAME}
 )
 
 target_link_libraries(${NAME} INTERFACE
+    types
+    gpu_utils
 )

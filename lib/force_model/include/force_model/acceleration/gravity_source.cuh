@@ -73,8 +73,9 @@ public:
     }
 
     virtual void Initialize() override;
-    virtual void ComputeAcceleration(
-        double* devPosition, double* devVelocity, int stepNum, double* out, int outStride) override;
+    virtual void ComputeAcceleration(GpopArrayDev<GpopVector> devPosition,
+        GpopArrayDev<GpopVector> devVelocity, int stepNum, GpopArrayDev<GpopVector> out,
+        int outStride) override;
 
 private:
     cublasHandle_t* _handle;

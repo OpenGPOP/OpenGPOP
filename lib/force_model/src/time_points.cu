@@ -52,22 +52,14 @@ __global__ void TimePointParamsKernel(TimePointDatasets* datasets,
     double mjd_UT1 = RefSysTrans::MJD_UTCtoUT1(mjd_UTC, eop_record);
     double mjd_TT = RefSysTrans::MJD_UTCtoTT(mjd_UTC, datasets->lsDataset);
 
-    double* Q_R1 = tempParams->Q_R1[tIdx].data;
-    double* Q_R2 = tempParams->Q_R2[tIdx].data;
-    double* Q_R3 = tempParams->Q_R3[tIdx].data;
-    double* Q_R4 = tempParams->Q_R4[tIdx].data;
-    double* W_R1 = tempParams->W_R1[tIdx].data;
-    double* W_R2 = tempParams->W_R2[tIdx].data;
-    double* W_R3 = tempParams->W_R3[tIdx].data;
-    double* R = tempParams->R[tIdx].data;
-
     double F[14];
     double delta_psi, eps_A;
 
-    RefSysTrans::CreateQMatrixComponents(
-        Q_R1, Q_R2, Q_R3, Q_R4, mjd_TT, datasets, F, &delta_psi, &eps_A);
-    RefSysTrans::CreateWMatrixComponents(W_R1, W_R2, W_R3, mjd_TT, eop_record);
-    RefSysTrans::CreateRMatrix(R, mjd_UT1, mjd_TT, delta_psi, eps_A, F);
+    RefSysTrans::CreateQMatrixComponents(tempParams->Q_R1[tIdx], tempParams->Q_R2[tIdx],
+        tempParams->Q_R3[tIdx], tempParams->Q_R4[tIdx], mjd_TT, datasets, F, &delta_psi, &eps_A);
+    RefSysTrans::CreateWMatrixComponents(tempParams->W_R1[tIdx], tempParams->W_R2[tIdx],
+        tempParams->W_R3[tIdx], mjd_TT, eop_record);
+    RefSysTrans::CreateRMatrix(tempParams->R[tIdx], mjd_UT1, mjd_TT, delta_psi, eps_A, F);
 }
 
 void FMTimePoints::Initialize()

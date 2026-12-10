@@ -16,14 +16,20 @@
 
 #pragma once
 
+#include "types/Memory.hpp"
 #include <cuda_runtime.h>
 
-__global__ void CopyStartupStateKernel(double* positions, double* velocities,
-    double* positionMatrix, double* velocityMatrix, int stepNum, uint numSatellites);
+__global__ void CopyStartupStateKernel(GpopArrayDev<GpopVector> positions,
+    GpopArrayDev<GpopVector> velocities,
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> positionMatrix,
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> velocityMatrix, int stepNum, uint numSatellites);
 
-__global__ void FinalizeCorrectionKernel(double* positions, double* velocities,
-    double* accelerationMatrix, double* smallS, double* bigS, double* a, double* b, double timeStep,
-    uint numSatellites);
+__global__ void FinalizeCorrectionKernel(GpopArrayDev<GpopVector> positions,
+    GpopArrayDev<GpopVector> velocities,
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> accelerationMatrix,
+    GpopArrayDev<GpopVector> smallS, GpopArrayDev<GpopVector> bigS,
+    GpopArrayDev<GpopMatrixCustom<double, 10, 9>> a,
+    GpopArrayDev<GpopMatrixCustom<double, 10, 9>> b, double timeStep, uint numSatellites);
 
-__global__ void MoveColumnToVectorKernel(
-    double* matrix, double* vector, int columnIndex, uint numSatellites);
+__global__ void MoveColumnToVectorKernel(GpopArrayDev<GpopMatrixCustom<double, 3, 9>> matrix,
+    GpopArrayDev<GpopVector> vector, int columnIndex, uint numSatellites);

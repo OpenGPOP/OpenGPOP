@@ -15,4 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
-__global__ void MoveAccelerationsKernel(double* accelerationMatrix, uint numSatellites);
+#include "types/Memory.hpp"
+__global__ void MoveAccelerationsKernel(
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> accelerationMatrix, uint numSatellites);

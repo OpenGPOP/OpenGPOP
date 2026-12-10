@@ -15,19 +15,23 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
+#include "types/Memory.hpp"
 
 struct IForceModel {
     virtual void PreInitialize() = 0;
 
     virtual void InitializeGeneration(int beforeEpoch, int afterEpoch) = 0;
 
-    virtual void ComputeGenerationAcceleration(
-        double* devPosition, double* devVelocity, double* devKMatrix, int stepNum, int kIndex)
+    virtual void ComputeGenerationAcceleration(GpopArrayDev<GpopVector> devPosition,
+        GpopArrayDev<GpopVector> devVelocity,
+        GpopArrayDev<GpopMatrixCustom<double, 3, 10>> devKMatrix, int stepNum, int kIndex)
         = 0;
 
     virtual void InitializePropagation(int beforeEpoch, int afterEpoch) = 0;
 
-    virtual void ComputePropagationAcceleration(double* devPosition, double* devVelocity,
-        double* devAcceleration, int stepNum, int returnColumnIndex)
+    virtual void ComputePropagationAcceleration(GpopArrayDev<GpopVector> devPosition,
+        GpopArrayDev<GpopVector> devVelocity,
+        GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devAcceleration, int stepNum,
+        int returnColumnIndex)
         = 0;
 };

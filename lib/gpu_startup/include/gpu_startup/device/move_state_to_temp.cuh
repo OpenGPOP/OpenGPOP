@@ -15,7 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
+#include "types/Memory.hpp"
 #include <cuda_runtime.h>
 
-__global__ void MoveStateToTempKernel(double* tempX, double* tempV, double* positionMatrix,
-    double* velocityMatrix, int rowIndex, uint numSatellites);
+__global__ void MoveStateToTempKernel(GpopArrayDev<GpopVector> tempX,
+    GpopArrayDev<GpopVector> tempV, GpopArrayDev<GpopMatrixCustom<double, 3, 9>> positionMatrix,
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> velocityMatrix, int rowIndex, uint numSatellites);

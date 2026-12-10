@@ -17,17 +17,18 @@
 #pragma once
 
 #include "force_model/iforce_model.cuh"
+#include "types/Memory.hpp"
 
 #include <cublas_v2.h>
 
 class Predictor {
-    double* _devPositionVector;
-    double* _devVelocityVector;
-    double* _devAccelerationMatrix;
-    double* _devA;
-    double* _devB;
-    double* _devSmallSVector;
-    double* _devBigSVector;
+    GpopArrayDev<GpopVector> _devPositionVector;
+    GpopArrayDev<GpopVector> _devVelocityVector;
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> _devAccelerationMatrix;
+    GpopArrayDev<GpopMatrixCustom<double, 10, 9>> _devA;
+    GpopArrayDev<GpopMatrixCustom<double, 10, 9>> _devB;
+    GpopArrayDev<GpopVector> _devSmallSVector;
+    GpopArrayDev<GpopVector> _devBigSVector;
 
     IForceModel& _forceModel;
     cublasHandle_t* _cublasHandle;
@@ -38,9 +39,12 @@ public:
     Predictor(
         IForceModel& forceModel, cublasHandle_t* cublasHandle, int numSatellites, double stepSize);
 
-    void SetPointers(double* devPositionVector, double* devVelocityVector,
-        double* devAccelerationMatrix, double* devA, double* devB, double* devSmallSVector,
-        double* devBigSVector);
+    void SetPointers(GpopArrayDev<GpopVector> devPositionVector,
+        GpopArrayDev<GpopVector> devVelocityVector,
+        GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix,
+        GpopArrayDev<GpopMatrixCustom<double, 10, 9>> devA,
+        GpopArrayDev<GpopMatrixCustom<double, 10, 9>> devB,
+        GpopArrayDev<GpopVector> devSmallSVector, GpopArrayDev<GpopVector> devBigSVector);
 
     void Predict(int stepNum);
 };

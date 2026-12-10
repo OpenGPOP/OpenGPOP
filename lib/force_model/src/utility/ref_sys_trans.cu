@@ -21,49 +21,49 @@
 // Utility functions for reference system transformations
 namespace RefSysTrans {
 
-__host__ __device__ void CreateRotX(double angle, double* ptr)
+__host__ __device__ void CreateRotX(double angle, GpopMatrix& mat)
 {
     double c = cos(angle);
     double s = sin(angle);
-    ptr[C2IDX(0, 0, 3)] = 1.0;
-    ptr[C2IDX(0, 1, 3)] = 0.0;
-    ptr[C2IDX(0, 2, 3)] = 0.0;
-    ptr[C2IDX(1, 0, 3)] = 0.0;
-    ptr[C2IDX(1, 1, 3)] = c;
-    ptr[C2IDX(1, 2, 3)] = s;
-    ptr[C2IDX(2, 0, 3)] = 0.0;
-    ptr[C2IDX(2, 1, 3)] = -s;
-    ptr[C2IDX(2, 2, 3)] = c;
+    mat(0, 0) = 1.0;
+    mat(0, 1) = 0.0;
+    mat(0, 2) = 0.0;
+    mat(1, 0) = 0.0;
+    mat(1, 1) = c;
+    mat(1, 2) = s;
+    mat(2, 0) = 0.0;
+    mat(2, 1) = -s;
+    mat(2, 2) = c;
 }
 
-__host__ __device__ void CreateRotY(double angle, double* ptr)
+__host__ __device__ void CreateRotY(double angle, GpopMatrix& mat)
 {
     double c = cos(angle);
     double s = sin(angle);
-    ptr[C2IDX(0, 0, 3)] = c;
-    ptr[C2IDX(0, 1, 3)] = 0.0;
-    ptr[C2IDX(0, 2, 3)] = -s;
-    ptr[C2IDX(1, 0, 3)] = 0.0;
-    ptr[C2IDX(1, 1, 3)] = 1.0;
-    ptr[C2IDX(1, 2, 3)] = 0.0;
-    ptr[C2IDX(2, 0, 3)] = s;
-    ptr[C2IDX(2, 1, 3)] = 0.0;
-    ptr[C2IDX(2, 2, 3)] = c;
+    mat(0, 0) = c;
+    mat(0, 1) = 0.0;
+    mat(0, 2) = -s;
+    mat(1, 0) = 0.0;
+    mat(1, 1) = 1.0;
+    mat(1, 2) = 0.0;
+    mat(2, 0) = s;
+    mat(2, 1) = 0.0;
+    mat(2, 2) = c;
 }
 
-__host__ __device__ void CreateRotZ(double angle, double* ptr)
+__host__ __device__ void CreateRotZ(double angle, GpopMatrix& mat)
 {
     double c = cos(angle);
     double s = sin(angle);
-    ptr[C2IDX(0, 0, 3)] = c;
-    ptr[C2IDX(0, 1, 3)] = s;
-    ptr[C2IDX(0, 2, 3)] = 0.0;
-    ptr[C2IDX(1, 0, 3)] = -s;
-    ptr[C2IDX(1, 1, 3)] = c;
-    ptr[C2IDX(1, 2, 3)] = 0.0;
-    ptr[C2IDX(2, 0, 3)] = 0.0;
-    ptr[C2IDX(2, 1, 3)] = 0.0;
-    ptr[C2IDX(2, 2, 3)] = 1.0;
+    mat(0, 0) = c;
+    mat(0, 1) = s;
+    mat(0, 2) = 0.0;
+    mat(1, 0) = -s;
+    mat(1, 1) = c;
+    mat(1, 2) = 0.0;
+    mat(2, 0) = 0.0;
+    mat(2, 1) = 0.0;
+    mat(2, 2) = 1.0;
 }
 
 // Computes the Greenwich Apparent Sidereal Time (GAST) using the Equation of Equinoxes method.
@@ -302,8 +302,9 @@ __host__ __device__ void CalculatePrecessionQuantities(
 // IERS Conventions 2010 Chapter 5 - Transformation between the International Terrestrial Reference
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
-__host__ __device__ void CreateQMatrixComponents(double* R1, double* R2, double* R3, double* R4,
-    double mjd_TT, TimePointDatasets* datasets, double* F, double* delta_psi_out, double* eps_A_out)
+__host__ __device__ void CreateQMatrixComponents(GpopMatrix& R1, GpopMatrix& R2, GpopMatrix& R3,
+    GpopMatrix& R4, double mjd_TT, TimePointDatasets* datasets, double* F, double* delta_psi_out,
+    double* eps_A_out)
 {
     double t = (mjd_TT - CFMConst::MJD_J2000) / 36525.0; // eq. 5.2
 
@@ -346,7 +347,7 @@ __host__ __device__ void CreateQMatrixComponents(double* R1, double* R2, double*
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
 __host__ __device__ void CreateWMatrixComponents(
-    double* R1, double* R2, double* R3, double mjd_TT, EOPRecord eop_record)
+    GpopMatrix& R1, GpopMatrix& R2, GpopMatrix& R3, double mjd_TT, EOPRecord eop_record)
 {
     double t = (mjd_TT - CFMConst::MJD_J2000) / 36525.0; // eq. 5.2
     double s_prim = -47e-6 * t / CFMConst::ArcsPerRad; // eq. 5.13
@@ -364,7 +365,7 @@ __host__ __device__ void CreateWMatrixComponents(
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
 __host__ __device__ void CreateRMatrix(
-    double* R, double mjd_UT1, double mjd_TT, double delta_psi, double eps_A, double* F)
+    GpopMatrix& R, double mjd_UT1, double mjd_TT, double delta_psi, double eps_A, double* F)
 {
     CreateRotZ(-GAST(mjd_UT1, mjd_TT, delta_psi, eps_A, F), R);
 }

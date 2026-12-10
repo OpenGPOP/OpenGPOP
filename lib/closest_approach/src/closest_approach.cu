@@ -96,12 +96,12 @@ void ClosestApproach::Propagate(int numSteps, bool verbose)
     assert(_numEntities != 0); // Ensure initialized
     assert(numSteps > 0);
 
-    GpuPropagator propagator(reinterpret_cast<double*>(_positions.data()),
-        reinterpret_cast<double*>(_velocities.data()), _numEntities, _cublasHandle, _stepSize,
-        _params, _forceModel, numSteps);
+    GpuPropagator propagator(
+        _positions, _velocities, _numEntities, _cublasHandle, _stepSize, _params, _forceModel,
+        numSteps);
 
     for (int step = 0; step < numSteps; step++) {
-        propagator.Step(nullptr, nullptr, reinterpret_cast<double*>(_accelerations.data()));
+        propagator.Step(nullptr, nullptr, _accelerations);
 
         int threadsPerBlock = 256;
         int blockCount = _partitionParams.host.numPairs / threadsPerBlock + 1;

@@ -20,11 +20,11 @@
 // Utility functions for reference system transformations
 namespace RefSysTrans {
 
-__host__ __device__ void CreateRotX(double angle, double* ptr);
+__host__ __device__ void CreateRotX(double angle, GpopMatrix& mat);
 
-__host__ __device__ void CreateRotY(double angle, double* ptr);
+__host__ __device__ void CreateRotY(double angle, GpopMatrix& mat);
 
-__host__ __device__ void CreateRotZ(double angle, double* ptr);
+__host__ __device__ void CreateRotZ(double angle, GpopMatrix& mat);
 
 // Computes the Greenwich Apparent Sidereal Time (GAST) using the Equation of Equinoxes method.
 // (p. B9)
@@ -75,8 +75,8 @@ __host__ __device__ double CalculateDelta(
 // IERS Conventions 2010 Chapter 5 - Transformation between the International Terrestrial Reference
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
-__host__ __device__ void CreateQMatrixComponents(double* R1, double* R2, double* R3, double* R4,
-    double mjd_TT, TimePointDatasets* datasets, double* F, double* delta_psi_out,
+__host__ __device__ void CreateQMatrixComponents(GpopMatrix& R1, GpopMatrix& R2, GpopMatrix& R3,
+    GpopMatrix& R4, double mjd_TT, TimePointDatasets* datasets, double* F, double* delta_psi_out,
     double* eps_A_out);
 
 // Creates three rotation matrices, which multiplied produce the W(t) matrix, accounting for polar
@@ -89,7 +89,7 @@ __host__ __device__ void CreateQMatrixComponents(double* R1, double* R2, double*
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
 __host__ __device__ void CreateWMatrixComponents(
-    double* R1, double* R2, double* R3, double mjd_TT, EOPRecord eop_record);
+    GpopMatrix& R1, GpopMatrix& R2, GpopMatrix& R3, double mjd_TT, EOPRecord eop_record);
 
 // Creates the R(t) matrix, accounting for the Earth's rotation. (ch. 5.4.3)
 //
@@ -98,7 +98,7 @@ __host__ __device__ void CreateWMatrixComponents(
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
 __host__ __device__ void CreateRMatrix(
-    double* R, double mjd_UT1, double mjd_TT, double delta_psi, double eps_A, double* F);
+    GpopMatrix& R, double mjd_UT1, double mjd_TT, double delta_psi, double eps_A, double* F);
 
 // Converts an NTP timestamp (seconds since Jan 1, 1900) to MJD
 __host__ __device__ double NTPToMJD(long long ntp_seconds);

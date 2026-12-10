@@ -16,6 +16,8 @@
 
 #pragma once
 
+#include "types/Memory.hpp"
 #include <cuda_runtime.h>
-__global__ void CopySKernel(
-    double* smallS, double* bigS, double* smallSMatrix, double* bigSMatrix, uint numSatellites);
+__global__ void CopySKernel(GpopArrayDev<GpopVector> smallS, GpopArrayDev<GpopVector> bigS,
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> smallSMatrix,
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> bigSMatrix, uint numSatellites);
