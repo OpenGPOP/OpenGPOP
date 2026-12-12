@@ -72,8 +72,8 @@ void ClosestApproach::Initialize(const std::vector<std::array<double, 3>>& posit
     // Allocate device memory and copy position and velocity data
     _positions.allocDev(positions.size());
     _velocities.allocDev(velocities.size());
-    _positions.memcpy(positions.data(), _positions.size());
-    _velocities.memcpy(velocities.data(), _velocities.size());
+    _positions.copyIn(positions.data(), _positions.size());
+    _velocities.copyIn(velocities.data(), _velocities.size());
 
     // Allocate memory for results
     _approachParams.host.allocDev(_partitionParams.host.numPairs);
@@ -137,23 +137,23 @@ void ClosestApproach::FindClosest(ClosestApproachData& closestApproaches)
     gpuErrchk(cudaDeviceSynchronize());
 
     // Copy the closest distances back to the host
-    GpopArray<double>::makeHostCopy(closestTimes, closestApproaches._times);
-    GpopArray<double>::makeHostCopy(
-        _approachParams.host.closestDistances, closestApproaches._distances);
-    GpopArray<GpopVector>::makeHostCopy(
-        _approachParams.host.closestPositionsA, closestApproaches._positionsA);
-    GpopArray<GpopVector>::makeHostCopy(
-        _approachParams.host.closestPositionsB, closestApproaches._positionsB);
+    GpopArray<double>::clone(closestTimes, closestApproaches._times, false);
+    GpopArray<double>::clone(
+        _approachParams.host.closestDistances, closestApproaches._distances, false);
+    GpopArray<GpopVector>::clone(
+        _approachParams.host.closestPositionsA, closestApproaches._positionsA, false);
+    GpopArray<GpopVector>::clone(
+        _approachParams.host.closestPositionsB, closestApproaches._positionsB, false);
 
     // Make a deep copy of the host partition parameters to return with the results
     closestApproaches._partParams.numSets = _partitionParams.host.numSets;
     closestApproaches._partParams.numPairs = _partitionParams.host.numPairs;
-    GpopArray<unsigned>::makeHostCopy(
-        _partitionParams.host.setIds, closestApproaches._partParams.setIds);
-    GpopArray<unsigned>::makeHostCopy(
-        _partitionParams.host.setOffsets, closestApproaches._partParams.setOffsets);
-    GpopArray<unsigned>::makeHostCopy(
-        _partitionParams.host.numHigherIds, closestApproaches._partParams.numHigherIds);
-    GpopArray<unsigned>::makeHostCopy(
-        _partitionParams.host.mapOffsets, closestApproaches._partParams.mapOffsets);
+    GpopArray<unsigned>::clone(
+        _partitionParams.host.setIds, closestApproaches._partParams.setIds, false);
+    GpopArray<unsigned>::clone(
+        _partitionParams.host.setOffsets, closestApproaches._partParams.setOffsets, false);
+    GpopArray<unsigned>::clone(
+        _partitionParams.host.numHigherIds, closestApproaches._partParams.numHigherIds, false);
+    GpopArray<unsigned>::clone(
+        _partitionParams.host.mapOffsets, closestApproaches._partParams.mapOffsets, false);
 }

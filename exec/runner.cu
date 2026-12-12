@@ -28,8 +28,8 @@ PropagationOutput propagate(const PropagationInput& input, const DatasetFilePath
     devPosition.allocDev(input.positions.size());
     devVelocity.allocDev(input.velocities.size());
 
-    devPosition.memcpy(input.positions.data(), input.positions.size());
-    devVelocity.memcpy(input.velocities.data(), input.velocities.size());
+    devPosition.copyIn(input.positions.data(), input.positions.size());
+    devVelocity.copyIn(input.velocities.data(), input.velocities.size());
 
     GpuPropagator propagator(devPosition, devVelocity, input.positions.size(), &handle, stepSize,
         &parameters, forceModel, totalSteps, 7);

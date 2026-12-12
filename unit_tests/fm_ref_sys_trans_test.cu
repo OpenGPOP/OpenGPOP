@@ -22,25 +22,25 @@
 #include "sofa.h"
 #include <gtest/gtest.h>
 
-// Helper to compare a flat 1D matrix (9 elements) against a SOFA 3x3 matrix
+// Helper to compare a GpopMatrix against a SOFA 3x3 matrix
 void ExpectMatricesNear(
-    const double* actual_matrix, double sofa_matrix[3][3], double tolerance = 1e-12)
+    const GpopMatrix& actual_matrix, double sofa_matrix[3][3], double tolerance = 1e-12)
 {
     for (int i = 0; i < 3; ++i) {
         for (int j = 0; j < 3; ++j) {
-            EXPECT_NEAR(actual_matrix[C2IDX(i, j, 3)], sofa_matrix[i][j], tolerance);
+            EXPECT_NEAR(actual_matrix(i, j), sofa_matrix[i][j], tolerance);
         }
     }
 }
 
 // Column-major
-void MultiplyMatrix(double* A, double* B, double* C)
+void MultiplyMatrix(const GpopMatrix& A, const GpopMatrix& B, GpopMatrix& C)
 {
     for (int i = 0; i < 3; ++i) {
         for (int j = 0; j < 3; ++j) {
-            C[j * 3 + i] = 0.0;
+            C(i, j) = 0.0;
             for (int k = 0; k < 3; ++k) {
-                C[j * 3 + i] += A[k * 3 + i] * B[j * 3 + k];
+                C(i, j) += A(i, k) * B(k, j);
             }
         }
     }
@@ -49,7 +49,7 @@ void MultiplyMatrix(double* A, double* B, double* C)
 TEST(ReferenceSystemTransformationsTest, RotX)
 {
     double angle = 0.45;
-    double actual_R[9] = { 0 };
+    GpopMatrix actual_R {};
     RefSysTrans::CreateRotX(angle, actual_R);
 
     double sofa_R[3][3];
@@ -62,7 +62,7 @@ TEST(ReferenceSystemTransformationsTest, RotX)
 TEST(ReferenceSystemTransformationsTest, RotY)
 {
     double angle = 0.45;
-    double actual_R[9] = { 0 };
+    GpopMatrix actual_R {};
     RefSysTrans::CreateRotY(angle, actual_R);
 
     double sofa_R[3][3];
@@ -75,7 +75,7 @@ TEST(ReferenceSystemTransformationsTest, RotY)
 TEST(ReferenceSystemTransformationsTest, RotZ)
 {
     double angle = 0.45;
-    double actual_R[9] = { 0 };
+    GpopMatrix actual_R {};
     RefSysTrans::CreateRotZ(angle, actual_R);
 
     double sofa_R[3][3];
@@ -207,11 +207,11 @@ TEST(ReferenceSystemTransformationsTest, QMatrix_PrecessionNutation)
     DatasetLoaders::LoadLeapSeconds("../../data/leap-seconds.list", datasets.lsDataset);
 
     double mjd_TT = 60000.0;
-    double R1[9], R2[9], R3[9], R4[9];
+    GpopMatrix R1, R2, R3, R4;
     double F[14], delta_psi, eps_A;
     RefSysTrans::CreateQMatrixComponents(R1, R2, R3, R4, mjd_TT, &datasets, F, &delta_psi, &eps_A);
 
-    double R12[9], R123[9], actual_Q[9];
+    GpopMatrix R12, R123, actual_Q;
     MultiplyMatrix(R1, R2, R12);
     MultiplyMatrix(R12, R3, R123);
     MultiplyMatrix(R123, R4, actual_Q);
@@ -239,10 +239,10 @@ TEST(ReferenceSystemTransformationsTest, WMatrix_PolarMotion)
     eop_record.xp = 5e-7;
     eop_record.yp = 3e-7;
 
-    double R1[9], R2[9], R3[9];
+    GpopMatrix R1, R2, R3;
     RefSysTrans::CreateWMatrixComponents(R1, R2, R3, mjd_TT, eop_record);
 
-    double R12[9], actual_W[9];
+    GpopMatrix R12, actual_W;
     MultiplyMatrix(R1, R2, R12);
     MultiplyMatrix(R12, R3, actual_W);
 
@@ -275,7 +275,7 @@ TEST(ReferenceSystemTransformationsTest, RMatrix_EarthRotation)
     double t = (mjd_TT - CFMConst::MJD_J2000) / 36525.0;
     RefSysTrans::ComputeFTable(t, F);
 
-    double actual_R[9];
+    GpopMatrix actual_R;
     RefSysTrans::CreateRMatrix(actual_R, mjd_UT1, mjd_TT, dpsi, eps_A, F);
 
     // SOFA Equivalent
@@ -328,27 +328,27 @@ TEST(ReferenceSystemTransformationsTest, FullTransformation_T2C)
     DatasetLoaders::LoadEOPData("../../data/IAU2000A_EOP.txt", datasets.eopDataset);
     DatasetLoaders::LoadLeapSeconds("../../data/leap-seconds.list", datasets.lsDataset);
 
-    double qR1[9], qR2[9], qR3[9], qR4[9];
+    GpopMatrix qR1, qR2, qR3, qR4;
     double F[14], delta_psi, eps_A;
     RefSysTrans::CreateQMatrixComponents(
         qR1, qR2, qR3, qR4, mjd_TT, &datasets, F, &delta_psi, &eps_A);
 
-    double actual_R[9];
+    GpopMatrix actual_R;
     RefSysTrans::CreateRMatrix(actual_R, mjd_UT1, mjd_TT, delta_psi, eps_A, F);
 
-    double wR1[9], wR2[9], wR3[9];
+    GpopMatrix wR1, wR2, wR3;
     RefSysTrans::CreateWMatrixComponents(wR1, wR2, wR3, mjd_TT, eop_record);
 
-    double qR12[9], qR123[9], actual_Q[9];
+    GpopMatrix qR12, qR123, actual_Q;
     MultiplyMatrix(qR1, qR2, qR12);
     MultiplyMatrix(qR12, qR3, qR123);
     MultiplyMatrix(qR123, qR4, actual_Q);
 
-    double wR12[9], actual_W[9];
+    GpopMatrix wR12, actual_W;
     MultiplyMatrix(wR1, wR2, wR12);
     MultiplyMatrix(wR12, wR3, actual_W);
 
-    double QR[9], ITRStoGCRS[9];
+    GpopMatrix QR, ITRStoGCRS;
     MultiplyMatrix(actual_Q, actual_R, QR);
     MultiplyMatrix(QR, actual_W, ITRStoGCRS);
 

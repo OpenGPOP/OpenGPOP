@@ -25,16 +25,17 @@
 #include <cstdlib>
 #include <cublas_v2.h>
 
-void GpuPropagator::Step(
-    double* hostPositions, double* hostVelocities, double* devAccelerationVector)
+void GpuPropagator::Step(GpopVector* hostPositions, GpopVector* hostVelocities,
+    GpopArrayDev<GpopVector> devAccelerationVector)
 {
     if (_stepNumber == 1) {
-        _startupData = _startup.Startup();
-        gpuErrchk(cudaMalloc((void**)&_smallS, _numSatellites * 3 * sizeof(double)));
-        gpuErrchk(cudaMalloc((void**)&_bigS, _numSatellites * 3 * sizeof(double)));
-        gpuErrchk(cudaMalloc((void**)&_prevSmallS, _numSatellites * 3 * sizeof(double)));
-        gpuErrchk(cudaMalloc((void**)&_tempSum1, _numSatellites * 3 * sizeof(double)));
-        gpuErrchk(cudaMalloc((void**)&_tempSum2, _numSatellites * 3 * sizeof(double)));
+        _startup.Startup(_startupData);
+
+        _smallS.allocDev(_numSatellites);
+        _bigS.allocDev(_numSatellites);
+        _prevSmallS.allocDev(_numSatellites);
+        _tempSum1.allocDev(_numSatellites);
+        _tempSum2.allocDev(_numSatellites);
 
         CopySKernel<<<(_numSatellites + 255) / 256, 256>>>(
             _smallS, _bigS, _startupData.devSmallS, _startupData.devBigS, _numSatellites);
@@ -58,14 +59,12 @@ void GpuPropagator::Step(
         gpuErrchk(cudaDeviceSynchronize());
     }
     if (hostPositions != nullptr) {
-        gpuErrchk(cudaMemcpy(hostPositions, _positions, _numSatellites * 3 * sizeof(double),
-            cudaMemcpyDeviceToHost));
+        _positions.copyOut(hostPositions, _numSatellites);
     }
     if (hostVelocities != nullptr) {
-        gpuErrchk(cudaMemcpy(hostVelocities, _velocities, _numSatellites * 3 * sizeof(double),
-            cudaMemcpyDeviceToHost));
+        _velocities.copyOut(hostVelocities, _numSatellites);
     }
-    if (devAccelerationVector != nullptr) {
+    if (devAccelerationVector.ptr != nullptr) {
 
         MoveColumnToVectorKernel<<<(_numSatellites + 255) / 256, 256>>>(
             _startupData.devAccelerationMatrix, devAccelerationVector, 8, _numSatellites);
@@ -75,29 +74,31 @@ void GpuPropagator::Step(
 
     _stepNumber++;
 }
-void GpuPropagator::CopyStateToHost(double* hostPositions, double* hostVelocities) const
+void GpuPropagator::CopyStateToHost(GpopVector* hostPositions, GpopVector* hostVelocities) const
 {
-    gpuErrchk(cudaMemcpy(
-        hostPositions, _positions, _numSatellites * 3 * sizeof(double), cudaMemcpyDeviceToHost));
-    gpuErrchk(cudaMemcpy(
-        hostVelocities, _velocities, _numSatellites * 3 * sizeof(double), cudaMemcpyDeviceToHost));
+    _positions.copyOut(hostPositions, _numSatellites);
+    _velocities.copyOut(hostVelocities, _numSatellites);
 }
 
 void GpuPropagator::Correct()
 {
     // Copy previous small s
-    cublasErrchk(cublasDcopy(*_cublasHandle, 3 * _numSatellites, _smallS, 1, _prevSmallS, 1));
+    cublasErrchk(
+        cublasDcopy(*_cublasHandle, 3 * _numSatellites, reinterpret_cast<double*>(_smallS.data()),
+            1, reinterpret_cast<double*>(_prevSmallS.data()), 1));
     double one = 1.0;
     double zero = 0.0;
     // Calculate sums without last term
     // Step 10.(b).i
     cublasErrchk(cublasDgemvStridedBatched(*_cublasHandle, CUBLAS_OP_N, 3, 8, &one,
-        _startupData.devAccelerationMatrix, 3, 3 * 9, _startupData.devB + 8, 10, 0, &zero,
-        _tempSum1, 1, 3, _numSatellites));
+        reinterpret_cast<double*>(_startupData.devAccelerationMatrix.data()), 3, 3 * 9,
+        reinterpret_cast<double*>(_startupData.devB.data()) + 8, 10, 0, &zero,
+        reinterpret_cast<double*>(_tempSum1.data()), 1, 3, _numSatellites));
     // Step 10.(b).ii
     cublasErrchk(cublasDgemvStridedBatched(*_cublasHandle, CUBLAS_OP_N, 3, 8, &one,
-        _startupData.devAccelerationMatrix, 3, 3 * 9, _startupData.devA + 8, 10, 0, &zero,
-        _tempSum2, 1, 3, _numSatellites));
+        reinterpret_cast<double*>(_startupData.devAccelerationMatrix.data()), 3, 3 * 9,
+        reinterpret_cast<double*>(_startupData.devA.data()) + 8, 10, 0, &zero,
+        reinterpret_cast<double*>(_tempSum2.data()), 1, 3, _numSatellites));
 
     for (int i = 0; i < _numCorrections; i++) {
         _forceModel.ComputePropagationAcceleration(
@@ -107,8 +108,12 @@ void GpuPropagator::Correct()
         gpuErrchk(cudaGetLastError());
 
         // Move part of the sum
-        cublasErrchk(cublasDcopy(*_cublasHandle, 3 * _numSatellites, _tempSum1, 1, _velocities, 1));
-        cublasErrchk(cublasDcopy(*_cublasHandle, 3 * _numSatellites, _tempSum2, 1, _positions, 1));
+        cublasErrchk(cublasDcopy(*_cublasHandle, 3 * _numSatellites,
+            reinterpret_cast<double*>(_tempSum1.data()), 1,
+            reinterpret_cast<double*>(_velocities.ptr), 1));
+        cublasErrchk(cublasDcopy(*_cublasHandle, 3 * _numSatellites,
+            reinterpret_cast<double*>(_tempSum2.data()), 1,
+            reinterpret_cast<double*>(_positions.ptr), 1));
 
         // Step 10.(d)
         FinalizeCorrectionKernel<<<(_numSatellites + 255) / 256, 256>>>(_positions, _velocities,
@@ -118,9 +123,10 @@ void GpuPropagator::Correct()
     }
 }
 
-GpuPropagator::GpuPropagator(double* epochPositions, double* epochVelocities, uint numSatellites,
-    cublasHandle_t* cublasHandle, double timeStep, FullPerturbationParameters* params,
-    IForceModel& forceModel, int maxSteps, int numCorrections)
+GpuPropagator::GpuPropagator(GpopArrayDev<GpopVector> epochPositions,
+    GpopArrayDev<GpopVector> epochVelocities, uint numSatellites, cublasHandle_t* cublasHandle,
+    double timeStep, FullPerturbationParameters* params, IForceModel& forceModel, int maxSteps,
+    int numCorrections)
     : _startup(epochPositions, epochVelocities, numSatellites, cublasHandle, timeStep, forceModel,
           maxSteps, numCorrections)
     , _predictor(forceModel, cublasHandle, numSatellites, timeStep)
@@ -133,22 +139,4 @@ GpuPropagator::GpuPropagator(double* epochPositions, double* epochVelocities, ui
     , _cublasHandle(cublasHandle)
     , _numCorrections(numCorrections)
 {
-}
-
-GpuPropagator::~GpuPropagator() { FreeAllMemory(); }
-
-void GpuPropagator::FreeAllMemory()
-{
-    gpuErrchk(cudaFree((void*)_smallS));
-    gpuErrchk(cudaFree((void*)_tempSum1));
-    gpuErrchk(cudaFree((void*)_tempSum2));
-    gpuErrchk(cudaFree((void*)_prevSmallS));
-    gpuErrchk(cudaFree((void*)_bigS));
-    gpuErrchk(cudaFree((void*)_startupData.devBigS));
-    gpuErrchk(cudaFree((void*)_startupData.devSmallS));
-    gpuErrchk(cudaFree((void*)_startupData.devAccelerationMatrix));
-    gpuErrchk(cudaFree((void*)_startupData.devPositionMatrix));
-    gpuErrchk(cudaFree((void*)_startupData.devVelocityMatrix));
-    gpuErrchk(cudaFree((void*)_startupData.devA));
-    gpuErrchk(cudaFree((void*)_startupData.devB));
 }

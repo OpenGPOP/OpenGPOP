@@ -37,17 +37,19 @@ protected:
 
 TEST_F(PropagatorTest, SameResultsForAllSatellites)
 {
-    double epochPositionHost[3] = { -3884872, -5749111, 14723 }; // [m]
-    double epochVelocityHost[3] = {
+    GpopVector epochPositionHost { { -3884872, -5749111, 14723 } }; // [m]
+    GpopVector epochVelocityHost { {
         -795.304,
         573.772,
         7518.179,
-    }; // [m/s]
+    } }; // [m/s]
     PerturbationGenerator perturbationGenerator(epochPositionHost, epochVelocityHost);
     const int numSatellites = 8;
     const double stepSize = 30.0;
-    auto [devPositions, devVelocities]
-        = perturbationGenerator.generatePerturbedSatellites(numSatellites, 0.0, nullptr, nullptr);
+    GpopArray<GpopVector> devPositions;
+    GpopArray<GpopVector> devVelocities;
+    perturbationGenerator.generatePerturbedSatellites(
+        numSatellites, 0.0, devPositions, devVelocities, nullptr, nullptr);
     FullPerturbationParameters params;
     params.StartTimeUTC.Year = 2015;
     params.StartTimeUTC.Month = 5;
@@ -69,22 +71,20 @@ TEST_F(PropagatorTest, SameResultsForAllSatellites)
 
     GpuPropagator propagator(devPositions, devVelocities, numSatellites, &_cublasHandle, stepSize,
         &params, force_model, numSteps);
-    double hostPositions[numSatellites * 3];
-    double hostVelocities[numSatellites * 3];
+    GpopVector hostPositions[numSatellites];
+    GpopVector hostVelocities[numSatellites];
 
     for (int i = 0; i < numSteps; i++) {
         propagator.Step(hostPositions, hostVelocities);
 
         for (int sat = 1; sat < numSatellites; sat++) {
-            EXPECT_EQ(hostPositions[sat * 3 + 0], hostPositions[0]) << "Sat num: " << sat;
-            EXPECT_EQ(hostPositions[sat * 3 + 1], hostPositions[1]) << "Sat num: " << sat;
-            EXPECT_EQ(hostPositions[sat * 3 + 2], hostPositions[2]) << "Sat num: " << sat;
+            EXPECT_EQ(hostPositions[sat](0), hostPositions[0](0)) << "Sat num: " << sat;
+            EXPECT_EQ(hostPositions[sat](1), hostPositions[0](1)) << "Sat num: " << sat;
+            EXPECT_EQ(hostPositions[sat](2), hostPositions[0](2)) << "Sat num: " << sat;
 
-            EXPECT_EQ(hostVelocities[sat * 3 + 0], hostVelocities[0]) << "Sat num: " << sat;
-            EXPECT_EQ(hostVelocities[sat * 3 + 1], hostVelocities[1]) << "Sat num: " << sat;
-            EXPECT_EQ(hostVelocities[sat * 3 + 2], hostVelocities[2]) << "Sat num: " << sat;
+            EXPECT_EQ(hostVelocities[sat](0), hostVelocities[0](0)) << "Sat num: " << sat;
+            EXPECT_EQ(hostVelocities[sat](1), hostVelocities[0](1)) << "Sat num: " << sat;
+            EXPECT_EQ(hostVelocities[sat](2), hostVelocities[0](2)) << "Sat num: " << sat;
         }
     }
-    cudaFree(devPositions);
-    cudaFree(devVelocities);
 }

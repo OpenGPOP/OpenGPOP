@@ -134,10 +134,10 @@ struct PartitionParameters {
         this->numHigherIds.allocHost(this->numSets);
         this->mapOffsets.allocHost(this->numSets);
 
-        this->setIds.memcpy(setIds.data(), setIds.size());
-        this->setOffsets.memcpy(setOffsets.data(), this->numSets);
-        this->numHigherIds.memcpy(numHigherIds.data(), this->numSets);
-        this->mapOffsets.memcpy(mapOffsets.data(), this->numSets);
+        this->setIds.copyIn(setIds.data(), setIds.size());
+        this->setOffsets.copyIn(setOffsets.data(), this->numSets);
+        this->numHigherIds.copyIn(numHigherIds.data(), this->numSets);
+        this->mapOffsets.copyIn(mapOffsets.data(), this->numSets);
         return true;
     }
 };

@@ -67,6 +67,13 @@ template <typename T> struct GpopArrayDev {
     T* ptr = nullptr;
     uint size = 0;
 
+    __host__ void copyOut(void* hostPtr, size_t count, size_t offset = 0) const
+    {
+        assert(ptr);
+        assert(offset + count <= size);
+        gpuErrchk(cudaMemcpy(hostPtr, ptr + offset, count * sizeof(T), cudaMemcpyDeviceToHost));
+    }
+
     __device__ T& operator[](size_t i) const { return ptr[i]; }
 };
 
@@ -117,7 +124,7 @@ template <typename T> struct GpopArray {
         _isDev = false;
     }
 
-    __host__ static void makeHostCopy(const GpopArray& src, GpopArray& dst)
+    __host__ static void clone(const GpopArray& src, GpopArray& dst, bool toDev)
     {
         assert(&src != &dst);
         assert(src._ptr && src._N > 0);
@@ -127,26 +134,47 @@ template <typename T> struct GpopArray {
                 CUDA_SAFE_FREE(dst._ptr);
             } else {
                 delete[] dst._ptr;
+                dst._ptr = nullptr;
             }
         }
 
-        dst._ptr = new T[src._N];
         dst._N = src._N;
-        dst._isDev = false;
-        if (src._isDev) {
-            gpuErrchk(cudaMemcpy(dst._ptr, src._ptr, src._N * sizeof(T), cudaMemcpyDeviceToHost));
+        dst._isDev = toDev;
+        if (toDev) {
+            gpuErrchk(cudaMalloc(&dst._ptr, src._N * sizeof(T)));
+            gpuErrchk(cudaMemcpy(dst._ptr, src._ptr, src._N * sizeof(T),
+                src._isDev ? cudaMemcpyDeviceToDevice : cudaMemcpyHostToDevice));
         } else {
-            std::copy_n(src._ptr, src._N, dst._ptr);
+            dst._ptr = new T[src._N];
+            if (src._isDev) {
+                gpuErrchk(
+                    cudaMemcpy(dst._ptr, src._ptr, src._N * sizeof(T), cudaMemcpyDeviceToHost));
+            } else {
+                std::copy_n(src._ptr, src._N, dst._ptr);
+            }
         }
     }
 
-    __host__ void memcpy(const void* hostPtr, size_t count)
+    __host__ void copyIn(const void* hostPtr, size_t count, size_t offset = 0)
     {
         assert(_ptr);
+        assert(offset + count <= _N);
         if (_isDev) {
-            gpuErrchk(cudaMemcpy(_ptr, hostPtr, count * sizeof(T), cudaMemcpyHostToDevice));
+            gpuErrchk(
+                cudaMemcpy(_ptr + offset, hostPtr, count * sizeof(T), cudaMemcpyHostToDevice));
         } else
-            std::memcpy(_ptr, hostPtr, count * sizeof(T));
+            std::memcpy(_ptr + offset, hostPtr, count * sizeof(T));
+    }
+
+    __host__ void copyOut(void* hostPtr, size_t count, size_t offset = 0) const
+    {
+        assert(_ptr);
+        assert(offset + count <= _N);
+        if (_isDev) {
+            gpuErrchk(
+                cudaMemcpy(hostPtr, _ptr + offset, count * sizeof(T), cudaMemcpyDeviceToHost));
+        } else
+            std::memcpy(hostPtr, _ptr + offset, count * sizeof(T));
     }
 
 #ifdef __CUDACC__

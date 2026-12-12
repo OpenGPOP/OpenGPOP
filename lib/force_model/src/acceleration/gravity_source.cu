@@ -106,7 +106,7 @@ void GravitySource::Initialize()
     }
     d.delta.moveToDev();
     d.P_bar.allocDev(size * _numEntities);
-    d.P_bar.memcpy(P_bar.data(), P_bar.size());
+    d.P_bar.copyIn(P_bar.data(), P_bar.size());
 
     // Allocate and compute the rest of auxiliary coefficients
     d.xi.allocDev(size);

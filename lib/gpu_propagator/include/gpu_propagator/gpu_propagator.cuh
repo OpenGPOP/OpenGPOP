@@ -54,7 +54,7 @@ public:
         int numCorrections = 7);
 
     void Step(GpopVector* hostPositions = nullptr, GpopVector* hostVelocities = nullptr,
-        GpopArrayDev<GpopVector> devAccelerationVector = {});
+        GpopArrayDev<GpopVector> devAccelerationVector = { });
     void CopyStateToHost(GpopVector* hostPositions, GpopVector* hostVelocities) const;
     ~GpuPropagator() = default;
 };

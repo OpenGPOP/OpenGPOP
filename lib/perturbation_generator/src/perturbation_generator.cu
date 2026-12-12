@@ -18,9 +18,9 @@
 #include "perturbation_generator/perturbation_generator.cuh"
 #include <curand_kernel.h>
 
-__global__ void createSatellitesKernel(int numSatellites, double* epochPosition,
-    double* epochVelocity, double* positions, double* velocities, double perturbationStrength,
-    uint seed)
+__global__ void createSatellitesKernel(int numSatellites, GpopVector* epochPosition,
+    GpopVector* epochVelocity, GpopArrayDev<GpopVector> positions,
+    GpopArrayDev<GpopVector> velocities, double perturbationStrength, uint seed)
 {
     int idx = threadIdx.x + blockIdx.x * blockDim.x;
     if (idx >= numSatellites)
@@ -30,50 +30,37 @@ __global__ void createSatellitesKernel(int numSatellites, double* epochPosition,
 
 #pragma unroll
     for (int i = 0; i < 3; ++i) {
-        positions[idx * 3 + i] = epochPosition[i];
-        velocities[idx * 3 + i]
-            = epochVelocity[i] + curand_normal_double(&state) * perturbationStrength;
+        positions[idx](i) = (*epochPosition)(i);
+        velocities[idx](i)
+            = (*epochVelocity)(i) + curand_normal_double(&state) * perturbationStrength;
     }
 }
 
-std::tuple<double*, double*> PerturbationGenerator::generatePerturbedSatellites(
-    int numSatellites, double perturbationStrength, double* objectPosition, double* objectVelocity)
+void PerturbationGenerator::generatePerturbedSatellites(int numSatellites,
+    double perturbationStrength, GpopArray<GpopVector>& positions, GpopArray<GpopVector>& velocities,
+    const GpopVector* objectPosition, const GpopVector* objectVelocity)
 {
-    double* epochPosition;
-    double* epochVelocity;
-    double* positions;
-    double* velocities;
-
-    size_t allocSize = numSatellites * 3 * sizeof(double);
+    uint totalCount = numSatellites;
     if (objectPosition != nullptr && objectVelocity != nullptr) {
-        allocSize += 3 * sizeof(double);
+        totalCount += 1;
     }
 
-    gpuErrchk(cudaMalloc((void**)&epochPosition, 3 * sizeof(double)));
-    gpuErrchk(cudaMalloc((void**)&epochVelocity, 3 * sizeof(double)));
-    gpuErrchk(cudaMalloc((void**)&positions, allocSize));
-    gpuErrchk(cudaMalloc((void**)&velocities, allocSize));
+    GpopStruct<GpopVector> epochPosition(epochPositionHost);
+    GpopStruct<GpopVector> epochVelocity(epochVelocityHost);
 
-    gpuErrchk(
-        cudaMemcpy(epochPosition, epochPositionHost, 3 * sizeof(double), cudaMemcpyHostToDevice));
-    gpuErrchk(
-        cudaMemcpy(epochVelocity, epochVelocityHost, 3 * sizeof(double), cudaMemcpyHostToDevice));
+    positions.allocDev(totalCount);
+    velocities.allocDev(totalCount);
 
     int blockSize = 256;
     int numBlocks = (numSatellites + blockSize - 1) / blockSize;
 
-    createSatellitesKernel<<<numBlocks, blockSize>>>(numSatellites, epochPosition, epochVelocity,
-        positions, velocities, perturbationStrength, 1234);
-
-    cudaFree(epochPosition);
-    cudaFree(epochVelocity);
+    createSatellitesKernel<<<numBlocks, blockSize>>>(numSatellites, epochPosition.dev(),
+        epochVelocity.dev(), positions, velocities, perturbationStrength, 1234);
+    gpuErrchk(cudaGetLastError());
+    gpuErrchk(cudaDeviceSynchronize());
 
     if (objectPosition != nullptr && objectVelocity != nullptr) {
-        gpuErrchk(cudaMemcpy(positions + numSatellites * 3, objectPosition, 3 * sizeof(double),
-            cudaMemcpyHostToDevice));
-        gpuErrchk(cudaMemcpy(velocities + numSatellites * 3, objectVelocity, 3 * sizeof(double),
-            cudaMemcpyHostToDevice));
+        positions.copyIn(objectPosition, 1, numSatellites);
+        velocities.copyIn(objectVelocity, 1, numSatellites);
     }
-
-    return { positions, velocities };
 }

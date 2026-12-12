@@ -37,20 +37,22 @@ protected:
 
 TEST_F(ForceModelTest, SameResultsForAllSatellites)
 {
-    double epochPositionHost[3] = { -3884872, -5749111, 14723 }; // [m]
-    double epochVelocityHost[3] = {
+    GpopVector epochPositionHost { { -3884872, -5749111, 14723 } }; // [m]
+    GpopVector epochVelocityHost { {
         -795.304,
         573.772,
         7518.179,
-    }; // [m/s]
+    } }; // [m/s]
     PerturbationGenerator perturbationGenerator(epochPositionHost, epochVelocityHost);
     const int numSatellites = 8;
     const double stepSize = 30.0;
-    auto [devPositions, devVelocities]
-        = perturbationGenerator.generatePerturbedSatellites(numSatellites, 0.0, nullptr, nullptr);
+    GpopArray<GpopVector> devPositions;
+    GpopArray<GpopVector> devVelocities;
+    perturbationGenerator.generatePerturbedSatellites(
+        numSatellites, 0.0, devPositions, devVelocities, nullptr, nullptr);
 
-    double* devAccelerationMatrix;
-    gpuErrchk(cudaMalloc(&devAccelerationMatrix, sizeof(double) * numSatellites * 9 * 3));
+    GpopArray<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix;
+    devAccelerationMatrix.allocDev(numSatellites);
 
     FullPerturbationParameters params;
     params.StartTimeUTC.Year = 2015;
@@ -66,23 +68,17 @@ TEST_F(ForceModelTest, SameResultsForAllSatellites)
     forceModel.InitializeGeneration(4, 4);
     forceModel.InitializePropagation(4, numSteps);
 
-    double hostAccelerationMatrix[3 * 9 * numSatellites];
     forceModel.ComputePropagationAcceleration(
         devPositions, devVelocities, devAccelerationMatrix, 0, 0);
 
-    gpuErrchk(cudaMemcpy(hostAccelerationMatrix, devAccelerationMatrix,
-        sizeof(double) * 3 * 9 * numSatellites, cudaMemcpyDeviceToHost));
+    devAccelerationMatrix.moveToHost();
 
     for (int sat = 1; sat < numSatellites; sat++) {
-        EXPECT_EQ(hostAccelerationMatrix[3 * 9 * sat + 0], hostAccelerationMatrix[0])
+        EXPECT_EQ(devAccelerationMatrix[sat](0, 0), devAccelerationMatrix[0](0, 0))
             << "sat num: " << sat;
-        EXPECT_EQ(hostAccelerationMatrix[3 * 9 * sat + 1], hostAccelerationMatrix[1])
+        EXPECT_EQ(devAccelerationMatrix[sat](1, 0), devAccelerationMatrix[0](1, 0))
             << "sat num: " << sat;
-        EXPECT_EQ(hostAccelerationMatrix[3 * 9 * sat + 2], hostAccelerationMatrix[2])
+        EXPECT_EQ(devAccelerationMatrix[sat](2, 0), devAccelerationMatrix[0](2, 0))
             << "sat num: " << sat;
     }
-
-    cudaFree(devPositions);
-    cudaFree(devVelocities);
-    cudaFree(devAccelerationMatrix);
 }

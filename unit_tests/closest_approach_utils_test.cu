@@ -55,7 +55,7 @@ TEST(MonteCarloUtilsTest, PartitionTest_ValidPairs)
     std::vector<unsigned> setIds { 0, 0, 0, 1, 1, 1, 2 };
     PartitionParameters params;
     EXPECT_TRUE(params.Calculate(setIds));
-    params.setIds.memcpy(setIds.data(), setIds.size());
+    params.setIds.copyIn(setIds.data(), setIds.size());
 
     EXPECT_EQ(params.GetPartitionMapIdx(0, 3), 0);
     EXPECT_EQ(params.GetPartitionMapIdx(1, 6), 7);
@@ -90,7 +90,7 @@ TEST(MonteCarloUtilsTest, PartitionTest_OneSetNoPairs)
     std::vector<unsigned> setIds { 0, 0, 0, 0 };
     PartitionParameters params;
     EXPECT_TRUE(params.Calculate(setIds));
-    params.setIds.memcpy(setIds.data(), setIds.size());
+    params.setIds.copyIn(setIds.data(), setIds.size());
 
     EXPECT_EQ(params.numSets, 1u);
     EXPECT_EQ(params.numPairs, 0u);
@@ -104,7 +104,7 @@ TEST(MonteCarloUtilsTest, PartitionTest_InvalidPairs)
     std::vector<unsigned> setIds { 0, 0, 0, 1, 1, 2, 2, 2, 3, 3 };
     PartitionParameters params;
     EXPECT_TRUE(params.Calculate(setIds));
-    params.setIds.memcpy(setIds.data(), setIds.size());
+    params.setIds.copyIn(setIds.data(), setIds.size());
 
     EXPECT_EQ(params.GetPartitionMapIdx(0, 1), -1);
     EXPECT_EQ(params.GetPartitionMapIdx(8, 9), -1);

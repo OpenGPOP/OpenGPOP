@@ -114,11 +114,12 @@ TEST_F(GravitySourceTest, ComputeAccelerationOneByOne)
     GravitySource gravity(&cublasHandle, 1, &timePoints, dfFiles);
     gravity.Initialize();
 
-    double *devPosition, *devVelocity, *out;
-    size_t bytes = 3 * sizeof(double);
-    cudaMalloc(&devPosition, bytes);
-    cudaMalloc(&devVelocity, bytes);
-    cudaMalloc(&out, bytes);
+    GpopArray<GpopVector> devPosition;
+    GpopArray<GpopVector> devVelocity;
+    GpopArray<GpopVector> out;
+    devPosition.allocDev(1);
+    devVelocity.allocDev(1);
+    out.allocDev(1);
 
     int stepNum = 0;
     int outStride = 1;
@@ -126,23 +127,19 @@ TEST_F(GravitySourceTest, ComputeAccelerationOneByOne)
 
     EXPECT_CALL(timePoints, GetParametersDev(stepNum)).Times(10);
     for (int i = 0; i < 10; ++i) {
-        double pos[3] = { positions[i * 3 + 0], positions[i * 3 + 1], positions[i * 3 + 2] };
-        cudaMemcpy(devPosition, pos, bytes, cudaMemcpyHostToDevice);
-        cudaMemset(devVelocity, 0, bytes);
+        GpopVector pos { { positions[i * 3 + 0], positions[i * 3 + 1], positions[i * 3 + 2] } };
+        devPosition.copyIn(&pos, 1);
+        devVelocity.fill(GpopVector { { 0.0, 0.0, 0.0 } });
 
         gravity.ComputeAcceleration(devPosition, devVelocity, stepNum, out, outStride);
-        double acc[3];
-        cudaMemcpy(acc, out, bytes, cudaMemcpyDeviceToHost);
+        GpopVector acc;
+        out.copyOut(&acc, 1);
 
         double expAcc[3] = { expAccels[i * 3 + 0], expAccels[i * 3 + 1], expAccels[i * 3 + 2] };
-        EXPECT_NEAR(acc[0], expAcc[0], tolerance);
-        EXPECT_NEAR(acc[1], expAcc[1], tolerance);
-        EXPECT_NEAR(acc[2], expAcc[2], tolerance);
+        EXPECT_NEAR(acc(0), expAcc[0], tolerance);
+        EXPECT_NEAR(acc(1), expAcc[1], tolerance);
+        EXPECT_NEAR(acc(2), expAcc[2], tolerance);
     }
-
-    cudaFree(devPosition);
-    cudaFree(devVelocity);
-    cudaFree(out);
 }
 
 TEST_F(GravitySourceTest, ComputeAccelerationBatched)
@@ -152,15 +149,16 @@ TEST_F(GravitySourceTest, ComputeAccelerationBatched)
     GravitySource gravity(&cublasHandle, numEntities, &timePoints, dfFiles);
     gravity.Initialize();
 
-    double *devPosition, *devVelocity, *out;
-    size_t bytes = 3 * numEntities * sizeof(double);
-    cudaMalloc(&devPosition, bytes);
-    cudaMalloc(&devVelocity, bytes);
-    cudaMalloc(&out, bytes);
+    GpopArray<GpopVector> devPosition;
+    GpopArray<GpopVector> devVelocity;
+    GpopArray<GpopVector> out;
+    devPosition.allocDev(numEntities);
+    devVelocity.allocDev(numEntities);
+    out.allocDev(numEntities);
 
-    cudaMemcpy(devPosition, positions, bytes, cudaMemcpyHostToDevice);
-    cudaMemset(devVelocity, 0, bytes);
-    cudaMemset(out, 0, bytes);
+    devPosition.copyIn(positions, numEntities);
+    devVelocity.fill(GpopVector { { 0.0, 0.0, 0.0 } });
+    out.fill(GpopVector { { 0.0, 0.0, 0.0 } });
 
     int stepNum = 0;
     int outStride = 1;
@@ -168,18 +166,13 @@ TEST_F(GravitySourceTest, ComputeAccelerationBatched)
     EXPECT_CALL(timePoints, GetParametersDev(stepNum)).Times(1);
     gravity.ComputeAcceleration(devPosition, devVelocity, stepNum, out, outStride);
 
-    double hostOut[30];
-    cudaMemcpy(hostOut, out, bytes, cudaMemcpyDeviceToHost);
+    out.moveToHost();
 
     double tolerance = 1e-10;
     for (int i = 0; i < numEntities; ++i) {
         int idx = i * 3;
-        EXPECT_NEAR(hostOut[idx + 0], expAccels[idx + 0], tolerance);
-        EXPECT_NEAR(hostOut[idx + 1], expAccels[idx + 1], tolerance);
-        EXPECT_NEAR(hostOut[idx + 2], expAccels[idx + 2], tolerance);
+        EXPECT_NEAR(out[i](0), expAccels[idx + 0], tolerance);
+        EXPECT_NEAR(out[i](1), expAccels[idx + 1], tolerance);
+        EXPECT_NEAR(out[i](2), expAccels[idx + 2], tolerance);
     }
-
-    cudaFree(devPosition);
-    cudaFree(devVelocity);
-    cudaFree(out);
 }

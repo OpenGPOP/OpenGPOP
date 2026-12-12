@@ -24,22 +24,20 @@
 // using AccelerationFunction_t = std::array<double, 3> (*)(
 //     std::array<double, 3> position, std::array<double, 3> velocity, double time);
 
-template <typename accelerationFunction>
-__global__ void ComputeMockAccelerationKernel(int numEntities, double* position, double* velocity,
-    double time, accelerationFunction acceleration, double* out, int stride)
+template <typename accelerationFunction, unsigned M>
+__global__ void ComputeMockAccelerationKernel(int numEntities, GpopArrayDev<GpopVector> position,
+    GpopArrayDev<GpopVector> velocity, double time, accelerationFunction acceleration,
+    GpopArrayDev<GpopMatrixCustom<double, 3, M>> out, int columnIndex)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= numEntities) {
         return;
     }
 
-    double* pos = position + idx * 3;
-    double* vel = velocity + idx * 3;
-
-    auto acc = acceleration(pos, vel, time);
-    out[idx * stride] = acc[0];
-    out[idx * stride + 1] = acc[1];
-    out[idx * stride + 2] = acc[2];
+    auto acc = acceleration(position[idx].data, velocity[idx].data, time);
+    out[idx](0, columnIndex) = acc[0];
+    out[idx](1, columnIndex) = acc[1];
+    out[idx](2, columnIndex) = acc[2];
     delete[] acc;
 }
 
@@ -62,10 +60,10 @@ public:
     //
     // Device pointers passed here are not managed by this class and should be allocated and freed
     // by the caller.
-    virtual void ComputeGenerationAcceleration(double* devPosition, double* devVelocity,
-        double* devKMatrix, int stepNum, int kIndex) override
+    virtual void ComputeGenerationAcceleration(GpopArrayDev<GpopVector> devPosition,
+        GpopArrayDev<GpopVector> devVelocity,
+        GpopArrayDev<GpopMatrixCustom<double, 3, 10>> devKMatrix, int stepNum, int kIndex) override
     {
-        int kMatrixColumnCount = 10;
         int direction = stepNum > 0 ? -1 : 1;
         constexpr double rk8Midpoints[] = { 0.0, 4.0 / 27.0, 2.0 / 9.0, 1.0 / 3.0, 1.0 / 2.0,
             2.0 / 3.0, 1.0 / 6.0, 1.0, 5.0 / 6.0, 1.0 };
@@ -74,9 +72,8 @@ public:
 
         int threadsPerBlock = 256;
         int blockCount = _numEntities / threadsPerBlock + 1;
-        ComputeMockAccelerationKernel<accelerationFunction>
-            <<<blockCount, threadsPerBlock>>>(_numEntities, devPosition, devVelocity, time,
-                _acceleration, devKMatrix + kIndex * 3, 3 * kMatrixColumnCount);
+        ComputeMockAccelerationKernel<accelerationFunction, 10><<<blockCount, threadsPerBlock>>>(
+            _numEntities, devPosition, devVelocity, time, _acceleration, devKMatrix, kIndex);
         gpuErrchk(cudaGetLastError());
         gpuErrchk(cudaDeviceSynchronize());
     }
@@ -91,16 +88,18 @@ public:
 
     // TODO: steps indexed from 0
     // This method overwrites the last column of the acceleration matrix
-    virtual void ComputePropagationAcceleration(double* devPosition, double* devVelocity,
-        double* devAccelerationMatrix, int stepNum, int returnColumnIndex) override
+    virtual void ComputePropagationAcceleration(GpopArrayDev<GpopVector> devPosition,
+        GpopArrayDev<GpopVector> devVelocity,
+        GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix, int stepNum,
+        int returnColumnIndex) override
     {
         int threadsPerBlock = 256;
         int blockCount = _numEntities / threadsPerBlock + 1;
         double time = (double)(stepNum - 4) * _stepSize;
 
-        ComputeMockAccelerationKernel<accelerationFunction>
-            <<<blockCount, threadsPerBlock>>>(_numEntities, devPosition, devVelocity, time,
-                _acceleration, devAccelerationMatrix + returnColumnIndex * 3, 3 * 9);
+        ComputeMockAccelerationKernel<accelerationFunction, 9><<<blockCount, threadsPerBlock>>>(
+            _numEntities, devPosition, devVelocity, time, _acceleration, devAccelerationMatrix,
+            returnColumnIndex);
         gpuErrchk(cudaGetLastError());
         gpuErrchk(cudaDeviceSynchronize());
     }
