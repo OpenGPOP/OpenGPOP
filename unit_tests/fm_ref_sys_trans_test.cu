@@ -161,13 +161,13 @@ TEST(ReferenceSystemTransformationsTest, NutationLongitudeObliquity)
     double dpsi = 0, deps = 0;
     NutationTables<GpopArrayHost> psi_tables;
     DatasetLoaders::LoadNutationData("../../data/IAU2000_R06_NutLon.txt", psi_tables);
-    dpsi += RefSysTrans::CalculateDelta(F, psi_tables.j0.size(), psi_tables.j0);
-    dpsi += RefSysTrans::CalculateDelta(F, psi_tables.j1.size(), psi_tables.j1) * t;
+    dpsi += RefSysTrans::CalculateDelta(F, psi_tables.j0);
+    dpsi += RefSysTrans::CalculateDelta(F, psi_tables.j1) * t;
 
     NutationTables<GpopArrayHost> eps_tables;
     DatasetLoaders::LoadNutationData("../../data/IAU2000_R06_NutObl.txt", eps_tables);
-    deps += RefSysTrans::CalculateDelta(F, eps_tables.j0.size(), eps_tables.j0);
-    deps += RefSysTrans::CalculateDelta(F, eps_tables.j1.size(), eps_tables.j1) * t;
+    deps += RefSysTrans::CalculateDelta(F, eps_tables.j0);
+    deps += RefSysTrans::CalculateDelta(F, eps_tables.j1) * t;
 
     // SOFA Equivalent
     double sofa_dpsi, sofa_deps;

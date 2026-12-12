@@ -18,8 +18,8 @@
 
 __global__ void CopySKernel(GpopArrayDevHandle<GpopVector> smallS,
     GpopArrayDevHandle<GpopVector> bigS,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> smallSMatrix,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> bigSMatrix, uint numSatellites)
+    GpopArrayDevHandle<GpopMatrix3x9> smallSMatrix,
+    GpopArrayDevHandle<GpopMatrix3x9> bigSMatrix, uint numSatellites)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= numSatellites) {

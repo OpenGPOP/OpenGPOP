@@ -64,7 +64,7 @@ void GpuPropagator::Step(GpopVector* hostPositions, GpopVector* hostVelocities,
     if (hostVelocities != nullptr) {
         _velocities.copyOut(hostVelocities, _numSatellites);
     }
-    if (devAccelerationVector.ptr != nullptr) {
+    if (devAccelerationVector.data() != nullptr) {
 
         MoveColumnToVectorKernel<<<(_numSatellites + 255) / 256, 256>>>(
             _startupData.devAccelerationMatrix, devAccelerationVector, 8, _numSatellites);
@@ -110,10 +110,10 @@ void GpuPropagator::Correct()
         // Move part of the sum
         cublasErrchk(cublasDcopy(*_cublasHandle, 3 * _numSatellites,
             reinterpret_cast<double*>(_tempSum1.data()), 1,
-            reinterpret_cast<double*>(_velocities.ptr), 1));
+            reinterpret_cast<double*>(_velocities.data()), 1));
         cublasErrchk(cublasDcopy(*_cublasHandle, 3 * _numSatellites,
             reinterpret_cast<double*>(_tempSum2.data()), 1,
-            reinterpret_cast<double*>(_positions.ptr), 1));
+            reinterpret_cast<double*>(_positions.data()), 1));
 
         // Step 10.(d)
         FinalizeCorrectionKernel<<<(_numSatellites + 255) / 256, 256>>>(_positions, _velocities,

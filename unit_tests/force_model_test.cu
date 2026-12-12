@@ -51,7 +51,7 @@ TEST_F(ForceModelTest, SameResultsForAllSatellites)
     perturbationGenerator.generatePerturbedSatellites(
         numSatellites, 0.0, devPositions, devVelocities, nullptr, nullptr);
 
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix;
+    GpopArrayDev<GpopMatrix3x9> devAccelerationMatrix;
     devAccelerationMatrix.alloc(numSatellites);
 
     FullPerturbationParameters params;
@@ -71,7 +71,7 @@ TEST_F(ForceModelTest, SameResultsForAllSatellites)
     forceModel.ComputePropagationAcceleration(
         devPositions, devVelocities, devAccelerationMatrix, 0, 0);
 
-    GpopArrayHost<GpopMatrixCustom<double, 3, 9>> hostAccelerationMatrix;
+    GpopArrayHost<GpopMatrix3x9> hostAccelerationMatrix;
     devAccelerationMatrix.cloneTo(hostAccelerationMatrix);
 
     for (int sat = 1; sat < numSatellites; sat++) {

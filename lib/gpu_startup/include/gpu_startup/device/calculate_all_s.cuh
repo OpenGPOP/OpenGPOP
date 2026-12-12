@@ -18,6 +18,6 @@
 #include "types/Memory.hpp"
 #include <cuda_runtime.h>
 
-__global__ void CalculateAllSKernel(GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> bigS,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> smallS,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> accelerationMatrix, uint numSatellites);
+__global__ void CalculateAllSKernel(GpopArrayDevHandle<GpopMatrix3x9> bigS,
+    GpopArrayDevHandle<GpopMatrix3x9> smallS,
+    GpopArrayDevHandle<GpopMatrix3x9> accelerationMatrix, uint numSatellites);

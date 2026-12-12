@@ -79,9 +79,9 @@ void GravitySource::Initialize()
         delta[i] = previous * sqrt(tmp); // eq. 7-15
     }
     d.delta.alloc(d.N);
-    d.delta.copyIn(delta.data(), delta.size());
+    d.delta.copyIn(delta);
     d.P_bar.alloc(size * _numEntities);
-    d.P_bar.copyIn(P_bar.data(), P_bar.size());
+    d.P_bar.copyIn(P_bar);
 
     // Allocate and compute the rest of auxiliary coefficients
     d.xi.alloc(size);

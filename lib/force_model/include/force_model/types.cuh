@@ -36,11 +36,11 @@ struct TimePointParameters {
     GpopArrayDev<GpopMatrix> ITRS_to_GCRS;
     GpopArrayDev<double> mjd;
 
-    TimePointParameters() { }
-    TimePointParameters(uint N)
+    TimePointParameters() = default;
+    explicit TimePointParameters(uint N)
+        : ITRS_to_GCRS(N)
+        , mjd(N)
     {
-        ITRS_to_GCRS.alloc(N);
-        mjd.alloc(N);
     }
 };
 
@@ -59,16 +59,16 @@ struct TimePointTempParameters {
     // The R(t) matrix
     GpopArrayDev<GpopMatrix> R;
 
-    TimePointTempParameters(uint N)
+    explicit TimePointTempParameters(uint N)
+        : Q_R1(N)
+        , Q_R2(N)
+        , Q_R3(N)
+        , Q_R4(N)
+        , W_R1(N)
+        , W_R2(N)
+        , W_R3(N)
+        , R(N)
     {
-        Q_R1.alloc(N);
-        Q_R2.alloc(N);
-        Q_R3.alloc(N);
-        Q_R4.alloc(N);
-        W_R1.alloc(N);
-        W_R2.alloc(N);
-        W_R3.alloc(N);
-        R.alloc(N);
     }
 };
 
@@ -98,14 +98,14 @@ struct EOPRecord {
 
 template <template <typename> class ArrayT> struct EOPDataset {
     ArrayT<EOPRecord> records;
-    size_t size = 0;
 
     // Find records by MJD_UTC using binary search and perform linear interpolation.
     // Clamps to the first or last value if out of bounds.
     __host__ __device__ EOPRecord getRecord(double target_mjd) const
     {
+        const uint count = records.size();
         // Safety check for empty dataset
-        if (size == 0) {
+        if (count == 0) {
             return EOPRecord { -1.0, 0.0, 0.0, 0.0 };
         }
 
@@ -113,13 +113,13 @@ template <template <typename> class ArrayT> struct EOPDataset {
         if (target_mjd <= records[0].mjd_utc) {
             return records[0];
         }
-        if (target_mjd >= records[size - 1].mjd_utc) {
-            return records[size - 1];
+        if (target_mjd >= records[count - 1].mjd_utc) {
+            return records[count - 1];
         }
 
         // --- Binary Search ---
         int left = 0;
-        int right = (int)size - 1;
+        int right = static_cast<int>(count) - 1;
 
         while (left <= right) {
             int mid = left + (right - left) / 2;
@@ -160,16 +160,16 @@ template <template <typename> class ArrayT> struct LeapSecondDataset {
     ArrayT<double> mjd_utc; // Array of MJD_UTC values when leap seconds occurred
     ArrayT<double>
         leap_seconds; // Array of cumulative leap seconds corresponding to the MJD_UTC values
-    size_t size = 0; // Number of leap second entries
 
     // Finds the active leap second offset (TAI - UTC) for a given MJD
     __host__ __device__ double getLeapSeconds(double target_mjd) const
     {
-        if (size == 0 || mjd_utc.data() == nullptr || leap_seconds.data() == nullptr) {
+        const uint count = mjd_utc.size();
+        if (count == 0 || mjd_utc.data() == nullptr || leap_seconds.data() == nullptr) {
             return 0.0;
         }
 
-        for (size_t i = size; i-- > 0;) {
+        for (size_t i = count; i-- > 0;) {
             if (target_mjd >= mjd_utc[i]) {
                 return leap_seconds[i];
             }

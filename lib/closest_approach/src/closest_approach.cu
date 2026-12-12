@@ -68,8 +68,8 @@ void ClosestApproach::Initialize(const std::vector<std::array<double, 3>>& posit
     // Allocate device memory and copy position and velocity data
     _positions.alloc(positions.size());
     _velocities.alloc(velocities.size());
-    _positions.copyIn(positions.data(), _positions.size());
-    _velocities.copyIn(velocities.data(), _velocities.size());
+    _positions.copyIn(positions.data());
+    _velocities.copyIn(velocities.data());
 
     // Allocate memory for results
     _approachParams.host.allocDev(_partitionParams.host.numPairs);
@@ -122,8 +122,7 @@ void ClosestApproach::FindClosest(ClosestApproachData& closestApproaches)
 {
     assert(_totalNumSteps > 0); // Ensure that Propagate has been called
 
-    GpopArrayDev<double> closestTimes;
-    closestTimes.alloc(_partitionParams.host.numPairs);
+    GpopArrayDev<double> closestTimes(_partitionParams.host.numPairs);
 
     int threadsPerBlock = 256;
     int blockCount = _partitionParams.host.numPairs / threadsPerBlock + 1;

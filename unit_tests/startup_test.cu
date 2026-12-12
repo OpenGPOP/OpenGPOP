@@ -151,8 +151,8 @@ TEST_F(StartupTest, StartupCorrect_S0)
     StartupCorrector startup(&cublas, stepSize, forceModel, 1, data, devTempX, devTempV);
     startup.CalculateS0();
 
-    GpopMatrixCustom<double, 3, 9> hostBigS;
-    GpopMatrixCustom<double, 3, 9> hostSmallS;
+    GpopMatrix3x9 hostBigS;
+    GpopMatrix3x9 hostSmallS;
     data.devBigS.copyOut(&hostBigS, 1);
     data.devSmallS.copyOut(&hostSmallS, 1);
     double expectedSmallS0 = 2.075075590567601; // manual calculation
@@ -195,8 +195,8 @@ TEST_F(StartupTest, StartupCorrector_s)
     StartupCorrector startup(&cublas, stepSize, forceModel, 1, data, devTempX, devTempV);
     startup.Correct();
 
-    GpopMatrixCustom<double, 3, 9> hostBigS;
-    GpopMatrixCustom<double, 3, 9> hostSmallS;
+    GpopMatrix3x9 hostBigS;
+    GpopMatrix3x9 hostSmallS;
     data.devBigS.copyOut(&hostBigS, 1);
     data.devSmallS.copyOut(&hostSmallS, 1);
     double expectedSmallS[9] = { -1.954319917555107e3, -0.262126527287875e3, -0.033113055524935e3,
@@ -270,7 +270,7 @@ TEST_F(StartupTest, StartupCorrector_calculateAcceleration)
     double expectedAccelerationMatrix[9 * 3] = { 14, 14, 14, 4, 4, 4, -2, -2, -2, -4, -4, -4, -2,
         -2, -2, 4, 4, 4, 2, 2, 2, -4, -4, -4, -14, -14, -14 };
 
-    GpopMatrixCustom<double, 3, 9> hostAccelerationMatrix;
+    GpopMatrix3x9 hostAccelerationMatrix;
     data.devAccelerationMatrix.copyOut(&hostAccelerationMatrix, 1);
 
     for (int i = 0; i < 9 * 3; i++) {

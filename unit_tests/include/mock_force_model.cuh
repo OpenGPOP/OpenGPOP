@@ -63,7 +63,7 @@ public:
     // by the caller.
     virtual void ComputeGenerationAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
         GpopArrayDevHandle<GpopVector> devVelocity,
-        GpopArrayDevHandle<GpopMatrixCustom<double, 3, 10>> devKMatrix, int stepNum,
+        GpopArrayDevHandle<GpopMatrix3x10> devKMatrix, int stepNum,
         int kIndex) override
     {
         int direction = stepNum > 0 ? -1 : 1;
@@ -92,7 +92,7 @@ public:
     // This method overwrites the last column of the acceleration matrix
     virtual void ComputePropagationAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
         GpopArrayDevHandle<GpopVector> devVelocity,
-        GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix, int stepNum,
+        GpopArrayDevHandle<GpopMatrix3x9> devAccelerationMatrix, int stepNum,
         int returnColumnIndex) override
     {
         int threadsPerBlock = 256;

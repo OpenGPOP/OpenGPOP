@@ -29,9 +29,9 @@ Predictor::Predictor(
 }
 void Predictor::SetPointers(GpopArrayDevHandle<GpopVector> devPositionVector,
     GpopArrayDevHandle<GpopVector> devVelocityVector,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 10, 9>> devA,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 10, 9>> devB,
+    GpopArrayDevHandle<GpopMatrix3x9> devAccelerationMatrix,
+    GpopArrayDevHandle<GpopMatrix10x9> devA,
+    GpopArrayDevHandle<GpopMatrix10x9> devB,
     GpopArrayDevHandle<GpopVector> devSmallSVector, GpopArrayDevHandle<GpopVector> devBigSVector)
 {
     _devPositionVector = devPositionVector;
@@ -47,14 +47,14 @@ void Predictor::Predict(int stepNum)
     double one = 1.0;
     double beta = 0.0;
     cublasErrchk(cublasDgemvStridedBatched(*_cublasHandle, CUBLAS_OP_N, 3, 9, &one,
-        reinterpret_cast<double*>(_devAccelerationMatrix.ptr), 3, 3 * 9,
-        reinterpret_cast<double*>(_devB.ptr) + 9, 10, 0, &beta,
-        reinterpret_cast<double*>(_devVelocityVector.ptr), 1, 3, _numSatellites));
+        reinterpret_cast<double*>(_devAccelerationMatrix.data()), 3, 3 * 9,
+        reinterpret_cast<double*>(_devB.data()) + 9, 10, 0, &beta,
+        reinterpret_cast<double*>(_devVelocityVector.data()), 1, 3, _numSatellites));
 
     cublasErrchk(cublasDgemvStridedBatched(*_cublasHandle, CUBLAS_OP_N, 3, 9, &one,
-        reinterpret_cast<double*>(_devAccelerationMatrix.ptr), 3, 3 * 9,
-        reinterpret_cast<double*>(_devA.ptr) + 9, 10, 0, &beta,
-        reinterpret_cast<double*>(_devPositionVector.ptr), 1, 3, _numSatellites));
+        reinterpret_cast<double*>(_devAccelerationMatrix.data()), 3, 3 * 9,
+        reinterpret_cast<double*>(_devA.data()) + 9, 10, 0, &beta,
+        reinterpret_cast<double*>(_devPositionVector.data()), 1, 3, _numSatellites));
 
     FinalizePredictionKernel<<<(_numSatellites + 255) / 256, 256>>>(_devPositionVector,
         _devVelocityVector, _devAccelerationMatrix, _devSmallSVector, _devBigSVector,

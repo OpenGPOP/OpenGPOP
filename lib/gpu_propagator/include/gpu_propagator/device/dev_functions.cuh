@@ -21,16 +21,16 @@
 
 __global__ void CopyStartupStateKernel(GpopArrayDevHandle<GpopVector> positions,
     GpopArrayDevHandle<GpopVector> velocities,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> positionMatrix,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> velocityMatrix, int stepNum,
+    GpopArrayDevHandle<GpopMatrix3x9> positionMatrix,
+    GpopArrayDevHandle<GpopMatrix3x9> velocityMatrix, int stepNum,
     uint numSatellites);
 
 __global__ void FinalizeCorrectionKernel(GpopArrayDevHandle<GpopVector> positions,
     GpopArrayDevHandle<GpopVector> velocities,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> accelerationMatrix,
+    GpopArrayDevHandle<GpopMatrix3x9> accelerationMatrix,
     GpopArrayDevHandle<GpopVector> smallS, GpopArrayDevHandle<GpopVector> bigS,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 10, 9>> a,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 10, 9>> b, double timeStep, uint numSatellites);
+    GpopArrayDevHandle<GpopMatrix10x9> a,
+    GpopArrayDevHandle<GpopMatrix10x9> b, double timeStep, uint numSatellites);
 
-__global__ void MoveColumnToVectorKernel(GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> matrix,
+__global__ void MoveColumnToVectorKernel(GpopArrayDevHandle<GpopMatrix3x9> matrix,
     GpopArrayDevHandle<GpopVector> vector, int columnIndex, uint numSatellites);

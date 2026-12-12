@@ -18,8 +18,8 @@
 #include "perturbation_generator/perturbation_generator.cuh"
 #include <curand_kernel.h>
 
-__global__ void createSatellitesKernel(int numSatellites, GpopVector* epochPosition,
-    GpopVector* epochVelocity, GpopArrayDevHandle<GpopVector> positions,
+__global__ void createSatellitesKernel(int numSatellites, GpopVector epochPosition,
+    GpopVector epochVelocity, GpopArrayDevHandle<GpopVector> positions,
     GpopArrayDevHandle<GpopVector> velocities, double perturbationStrength, uint seed)
 {
     int idx = threadIdx.x + blockIdx.x * blockDim.x;
@@ -30,9 +30,9 @@ __global__ void createSatellitesKernel(int numSatellites, GpopVector* epochPosit
 
 #pragma unroll
     for (int i = 0; i < 3; ++i) {
-        positions[idx](i) = (*epochPosition)(i);
+        positions[idx](i) = epochPosition(i);
         velocities[idx](i)
-            = (*epochVelocity)(i) + curand_normal_double(&state) * perturbationStrength;
+            = epochVelocity(i) + curand_normal_double(&state) * perturbationStrength;
     }
 }
 
@@ -46,17 +46,14 @@ void PerturbationGenerator::generatePerturbedSatellites(int numSatellites,
         totalCount += 1;
     }
 
-    GpopStruct<GpopVector> epochPosition(epochPositionHost);
-    GpopStruct<GpopVector> epochVelocity(epochVelocityHost);
-
     positions.alloc(totalCount);
     velocities.alloc(totalCount);
 
     int blockSize = 256;
     int numBlocks = (numSatellites + blockSize - 1) / blockSize;
 
-    createSatellitesKernel<<<numBlocks, blockSize>>>(numSatellites, epochPosition.dev(),
-        epochVelocity.dev(), positions, velocities, perturbationStrength, 1234);
+    createSatellitesKernel<<<numBlocks, blockSize>>>(numSatellites, epochPositionHost,
+        epochVelocityHost, positions, velocities, perturbationStrength, 1234);
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
 

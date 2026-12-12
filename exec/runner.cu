@@ -22,14 +22,11 @@ PropagationOutput propagate(const PropagationInput& input, const DatasetFilePath
     cublasErrchk(cublasCreate(&handle));
     ForceModel forceModel(&handle, input.positions.size(), stepSize, &parameters);
 
-    GpopArrayDev<GpopVector> devPosition;
-    GpopArrayDev<GpopVector> devVelocity;
+    GpopArrayDev<GpopVector> devPosition(input.positions.size());
+    GpopArrayDev<GpopVector> devVelocity(input.velocities.size());
 
-    devPosition.alloc(input.positions.size());
-    devVelocity.alloc(input.velocities.size());
-
-    devPosition.copyIn(input.positions.data(), input.positions.size());
-    devVelocity.copyIn(input.velocities.data(), input.velocities.size());
+    devPosition.copyIn(input.positions.data());
+    devVelocity.copyIn(input.velocities.data());
 
     GpuPropagator propagator(devPosition, devVelocity, input.positions.size(), &handle, stepSize,
         &parameters, forceModel, totalSteps, 7);

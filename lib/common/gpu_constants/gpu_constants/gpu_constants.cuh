@@ -97,11 +97,11 @@ const double SummedAdamsCoefficients[10][9] {
         167287.0 / 4536.0, -135352319.0 / 3628800.0, 10219841.0 / 403200.0, -40987771.0 / 3628800.0,
         3288521.0 / 1036800.0 }
 };
-inline void createCoefficients(GpopArrayDev<GpopMatrixCustom<double, 10, 9>>& A,
-    GpopArrayDev<GpopMatrixCustom<double, 10, 9>>& B)
+inline void createCoefficients(GpopArrayDev<GpopMatrix10x9>& A,
+    GpopArrayDev<GpopMatrix10x9>& B)
 {
-    GpopMatrixCustom<double, 10, 9> hostA;
-    GpopMatrixCustom<double, 10, 9> hostB;
+    GpopMatrix10x9 hostA;
+    GpopMatrix10x9 hostB;
     for (int i = 0; i < 9; i++) {
         for (int j = 0; j < 10; j++) {
             hostA(j, i) = GaussJacksonCoefficients[j][i];

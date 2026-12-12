@@ -18,7 +18,7 @@
 #include "gpu_integrator/device/move_accelerations.cuh"
 
 __global__ void MoveAccelerationsKernel(
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> accelerationMatrix, uint numSatellites)
+    GpopArrayDevHandle<GpopMatrix3x9> accelerationMatrix, uint numSatellites)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= numSatellites) {
@@ -33,7 +33,7 @@ __global__ void MoveAccelerationsKernel(
 
 __global__ void FinalizePredictionKernel(GpopArrayDevHandle<GpopVector> positions,
     GpopArrayDevHandle<GpopVector> velocities,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> accelerationMatrix,
+    GpopArrayDevHandle<GpopMatrix3x9> accelerationMatrix,
     GpopArrayDevHandle<GpopVector> smallS, GpopArrayDevHandle<GpopVector> bigS, uint numSatellites,
     double timeStep)
 {

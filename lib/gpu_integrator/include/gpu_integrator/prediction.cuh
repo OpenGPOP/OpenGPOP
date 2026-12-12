@@ -24,9 +24,9 @@
 class Predictor {
     GpopArrayDevHandle<GpopVector> _devPositionVector;
     GpopArrayDevHandle<GpopVector> _devVelocityVector;
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> _devAccelerationMatrix;
-    GpopArrayDevHandle<GpopMatrixCustom<double, 10, 9>> _devA;
-    GpopArrayDevHandle<GpopMatrixCustom<double, 10, 9>> _devB;
+    GpopArrayDevHandle<GpopMatrix3x9> _devAccelerationMatrix;
+    GpopArrayDevHandle<GpopMatrix10x9> _devA;
+    GpopArrayDevHandle<GpopMatrix10x9> _devB;
     GpopArrayDevHandle<GpopVector> _devSmallSVector;
     GpopArrayDevHandle<GpopVector> _devBigSVector;
 
@@ -41,9 +41,9 @@ public:
 
     void SetPointers(GpopArrayDevHandle<GpopVector> devPositionVector,
         GpopArrayDevHandle<GpopVector> devVelocityVector,
-        GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix,
-        GpopArrayDevHandle<GpopMatrixCustom<double, 10, 9>> devA,
-        GpopArrayDevHandle<GpopMatrixCustom<double, 10, 9>> devB,
+        GpopArrayDevHandle<GpopMatrix3x9> devAccelerationMatrix,
+        GpopArrayDevHandle<GpopMatrix10x9> devA,
+        GpopArrayDevHandle<GpopMatrix10x9> devB,
         GpopArrayDevHandle<GpopVector> devSmallSVector,
         GpopArrayDevHandle<GpopVector> devBigSVector);
 

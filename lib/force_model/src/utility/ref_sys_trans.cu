@@ -240,11 +240,11 @@ __host__ __device__ void ComputeFTable(double t, double* F)
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
 template <template <typename> class ArrayT>
-__host__ __device__ double CalculateDelta(double* F, int table_size, ArrayT<NutationTerm>& terms)
+__host__ __device__ double CalculateDelta(double* F, ArrayT<NutationTerm>& terms)
 {
     double result = 0;
     // We add from the smallest values to preserve numerical precision
-    for (int i = table_size - 1; i >= 0; i--) {
+    for (int i = static_cast<int>(terms.size()) - 1; i >= 0; i--) {
         double arg = 0;
         for (int k = 13; k >= 0; k--) {
             arg += F[k] * terms[i].args[k];
@@ -316,12 +316,12 @@ __host__ __device__ void CreateQMatrixComponents(GpopMatrix& R1, GpopMatrix& R2,
     ComputeFTable(t, F);
 
     NutationTables<ArrayT>* nut_tables = &datasets->nutDataset.lon;
-    delta_psi += CalculateDelta(F, nut_tables->j0.size(), nut_tables->j0);
-    delta_psi += CalculateDelta(F, nut_tables->j1.size(), nut_tables->j1) * t;
+    delta_psi += CalculateDelta(F, nut_tables->j0);
+    delta_psi += CalculateDelta(F, nut_tables->j1) * t;
 
     nut_tables = &datasets->nutDataset.obl;
-    delta_eps += CalculateDelta(F, nut_tables->j0.size(), nut_tables->j0);
-    delta_eps += CalculateDelta(F, nut_tables->j1.size(), nut_tables->j1) * t;
+    delta_eps += CalculateDelta(F, nut_tables->j0);
+    delta_eps += CalculateDelta(F, nut_tables->j1) * t;
 
     double eps_A, gamma_bar, phi_bar, psi_bar;
     CalculatePrecessionQuantities(t, eps_A, gamma_bar, phi_bar, psi_bar);
@@ -385,9 +385,9 @@ template __host__ __device__ double MJD_UTCtoTT<GpopArrayDev>(
     double mjd_UTC, LeapSecondDataset<GpopArrayDev>& lsDataset);
 
 template __host__ __device__ double CalculateDelta<GpopArrayHost>(
-    double* F, int table_size, GpopArrayHost<NutationTerm>& terms);
+    double* F, GpopArrayHost<NutationTerm>& terms);
 template __host__ __device__ double CalculateDelta<GpopArrayDev>(
-    double* F, int table_size, GpopArrayDev<NutationTerm>& terms);
+    double* F, GpopArrayDev<NutationTerm>& terms);
 
 template __host__ __device__ void CreateQMatrixComponents<GpopArrayHost>(GpopMatrix& R1,
     GpopMatrix& R2, GpopMatrix& R3, GpopMatrix& R4, double mjd_TT,
@@ -395,6 +395,5 @@ template __host__ __device__ void CreateQMatrixComponents<GpopArrayHost>(GpopMat
     double* eps_A_out);
 template __host__ __device__ void CreateQMatrixComponents<GpopArrayDev>(GpopMatrix& R1,
     GpopMatrix& R2, GpopMatrix& R3, GpopMatrix& R4, double mjd_TT,
-    TimePointDatasets<GpopArrayDev>* datasets, double* F, double* delta_psi_out,
-    double* eps_A_out);
+    TimePointDatasets<GpopArrayDev>* datasets, double* F, double* delta_psi_out, double* eps_A_out);
 }

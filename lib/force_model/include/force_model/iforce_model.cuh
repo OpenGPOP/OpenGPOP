@@ -24,13 +24,13 @@ struct IForceModel {
 
     virtual void ComputeGenerationAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
         GpopArrayDevHandle<GpopVector> devVelocity,
-        GpopArrayDevHandle<GpopMatrixCustom<double, 3, 10>> devKMatrix, int stepNum, int kIndex)
+        GpopArrayDevHandle<GpopMatrix3x10> devKMatrix, int stepNum, int kIndex)
         = 0;
 
     virtual void InitializePropagation(int beforeEpoch, int afterEpoch) = 0;
 
     virtual void ComputePropagationAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
         GpopArrayDevHandle<GpopVector> devVelocity,
-        GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> devAcceleration, int stepNum,
+        GpopArrayDevHandle<GpopMatrix3x9> devAcceleration, int stepNum,
         int returnColumnIndex) = 0;
 };

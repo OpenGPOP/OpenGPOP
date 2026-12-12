@@ -19,6 +19,6 @@
 #include <cuda_runtime.h>
 
 __global__ void CopyPrevStateKernel(
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> positionMatrix,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> velocityMatrix, uint numSatellites,
+    GpopArrayDevHandle<GpopMatrix3x9> positionMatrix,
+    GpopArrayDevHandle<GpopMatrix3x9> velocityMatrix, uint numSatellites,
     int step);

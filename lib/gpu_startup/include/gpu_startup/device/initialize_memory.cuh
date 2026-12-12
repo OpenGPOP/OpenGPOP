@@ -21,7 +21,7 @@
 
 __global__ void initialize_memory(GpopArrayDevHandle<GpopVector> positions,
     GpopArrayDevHandle<GpopVector> velocities,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> positionMatrix,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> velocityMatrix,
+    GpopArrayDevHandle<GpopMatrix3x9> positionMatrix,
+    GpopArrayDevHandle<GpopMatrix3x9> velocityMatrix,
     GpopArrayDevHandle<GpopVector> temp_x, GpopArrayDevHandle<GpopVector> temp_v,
     uint numSatellites);

@@ -65,8 +65,8 @@ void GpuStartup::Startup(FullStartupData& data)
     }
 }
 
-RK8::RK8(int numSatellites, GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> devPositionMatrix,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> devVelocityMatrix,
+RK8::RK8(int numSatellites, GpopArrayDevHandle<GpopMatrix3x9> devPositionMatrix,
+    GpopArrayDevHandle<GpopMatrix3x9> devVelocityMatrix,
     GpopArrayDevHandle<GpopVector> devTempX, GpopArrayDevHandle<GpopVector> devTempV,
     IForceModel& forceModel, double timeStep, cublasHandle_t* cublasHandle)
     : _numSatellites(numSatellites)
@@ -109,11 +109,11 @@ void RK8::step(int step)
         cublasDgemvStridedBatched(*_cublasHandle, CUBLAS_OP_N, 3, 9, &timeStep,
             reinterpret_cast<double*>(_devKx.data()), 3, 3 * 10,
             reinterpret_cast<double*>(_devRk8aTransposed.dev()) + (k - 1) * 9, 1, 0, &beta,
-            reinterpret_cast<double*>(_devTempX.ptr), 1, 3, _numSatellites);
+            reinterpret_cast<double*>(_devTempX.data()), 1, 3, _numSatellites);
         cublasDgemvStridedBatched(*_cublasHandle, CUBLAS_OP_N, 3, 9, &timeStep,
             reinterpret_cast<double*>(_devKv.data()), 3, 3 * 10,
             reinterpret_cast<double*>(_devRk8aTransposed.dev()) + (k - 1) * 9, 1, 0, &beta,
-            reinterpret_cast<double*>(_devTempV.ptr), 1, 3, _numSatellites);
+            reinterpret_cast<double*>(_devTempV.data()), 1, 3, _numSatellites);
         _forceModel.ComputeGenerationAcceleration(_devTempX, _devTempV, _devKv, step, k);
         CopyTempToKKernel<<<(_numSatellites + 255) / 256, 256>>>(
             _devTempV, _devKx, k, _numSatellites);
@@ -129,12 +129,12 @@ void RK8::step(int step)
     cublasErrchk(cublasDgemmStridedBatched(*_cublasHandle, CUBLAS_OP_N, CUBLAS_OP_N, 3, 1, 10,
         &timeStep, reinterpret_cast<double*>(_devKv.data()), 3, 3 * 10,
         reinterpret_cast<double*>(_devRk8b.dev()), 10, 0, &beta,
-        reinterpret_cast<double*>(_devVelocityMatrix.ptr) + 3 * (4 + step), 3, 3 * 9,
+        reinterpret_cast<double*>(_devVelocityMatrix.data()) + 3 * (4 + step), 3, 3 * 9,
         _numSatellites));
     cublasErrchk(cublasDgemmStridedBatched(*_cublasHandle, CUBLAS_OP_N, CUBLAS_OP_N, 3, 1, 10,
         &timeStep, reinterpret_cast<double*>(_devKx.data()), 3, 3 * 10,
         reinterpret_cast<double*>(_devRk8b.dev()), 10, 0, &beta,
-        reinterpret_cast<double*>(_devPositionMatrix.ptr) + 3 * (4 + step), 3, 3 * 9,
+        reinterpret_cast<double*>(_devPositionMatrix.data()) + 3 * (4 + step), 3, 3 * 9,
         _numSatellites));
     gpuErrchk(cudaDeviceSynchronize());
 }
@@ -142,8 +142,8 @@ void RK8::step(int step)
 void StartupPredictor::Predict(int numSatellites, GpopArrayDevHandle<GpopVector> devPosition,
     GpopArrayDevHandle<GpopVector> devVelocity, GpopArrayDevHandle<GpopVector> devTempX,
     GpopArrayDevHandle<GpopVector> devTempV,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>>& devPositionMatrix,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>>& devVelocityMatrix, IForceModel& forceModel,
+    GpopArrayDev<GpopMatrix3x9>& devPositionMatrix,
+    GpopArrayDev<GpopMatrix3x9>& devVelocityMatrix, IForceModel& forceModel,
     double timeStep, cublasHandle_t* cublasHandle)
 {
     devPositionMatrix.alloc(numSatellites);

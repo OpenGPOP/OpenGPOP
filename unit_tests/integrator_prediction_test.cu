@@ -40,7 +40,7 @@ TEST(Prediction, HandCalculation)
         GpopArrayDev<GpopVector> devVelocity;
         GpopArrayDev<GpopVector> devSmallSVector;
         GpopArrayDev<GpopVector> devBigSVector;
-        GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix;
+        GpopArrayDev<GpopMatrix3x9> devAccelerationMatrix;
 
         devPosition.alloc(numSatellites);
         devVelocity.alloc(numSatellites);
@@ -54,8 +54,8 @@ TEST(Prediction, HandCalculation)
         devSmallSVector.copyIn(smallS, 1);
         devAccelerationMatrix.copyIn(accelerationMatrix, 1);
 
-        GpopArrayDev<GpopMatrixCustom<double, 10, 9>> devA;
-        GpopArrayDev<GpopMatrixCustom<double, 10, 9>> devB;
+        GpopArrayDev<GpopMatrix10x9> devA;
+        GpopArrayDev<GpopMatrix10x9> devB;
         gpu_constants::createCoefficients(devA, devB);
 
         MockForceModel forceModel(numSatellites, stepSize, accelFun);

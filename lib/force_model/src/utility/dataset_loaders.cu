@@ -83,8 +83,8 @@ void LoadNutationData(const std::string& filepath, NutationTables<ArrayT>& datas
 
     dataset.j0.alloc(j0.size());
     dataset.j1.alloc(j1.size());
-    dataset.j0.copyIn(j0.data(), j0.size());
-    dataset.j1.copyIn(j1.data(), j1.size());
+    dataset.j0.copyIn(j0);
+    dataset.j1.copyIn(j1);
 }
 
 template <template <typename> class ArrayT>
@@ -132,10 +132,9 @@ void LoadEOPData(const std::string& filepath, EOPDataset<ArrayT>& dataset)
         }
     }
 
-    dataset.size = records.size();
     if (!records.empty()) {
         dataset.records.alloc(records.size());
-        dataset.records.copyIn(records.data(), records.size());
+        dataset.records.copyIn(records);
     }
 }
 
@@ -171,12 +170,11 @@ void LoadLeapSeconds(const std::string& filepath, LeapSecondDataset<ArrayT>& dat
         }
     }
 
-    dataset.size = mjd_utc.size();
-    if (dataset.size > 0) {
-        dataset.mjd_utc.alloc(dataset.size);
-        dataset.leap_seconds.alloc(dataset.size);
-        dataset.mjd_utc.copyIn(mjd_utc.data(), dataset.size);
-        dataset.leap_seconds.copyIn(leap_seconds.data(), dataset.size);
+    if (!mjd_utc.empty()) {
+        dataset.mjd_utc.alloc(mjd_utc.size());
+        dataset.leap_seconds.alloc(leap_seconds.size());
+        dataset.mjd_utc.copyIn(mjd_utc);
+        dataset.leap_seconds.copyIn(leap_seconds);
     }
 }
 
@@ -241,24 +239,12 @@ void LoadGravityModel(const std::string& filepath, GravityDataset& dataset)
 
     // 2. Allocate Host Staging Arrays
     size_t totalElements = TRI_SIZE(dataset.N);
-    GpopArrayHost<double> Cnm, Snm, trnd_C, acos1_C, asin1_C, acos05_C, asin05_C;
-    GpopArrayHost<double> trnd_S, acos1_S, asin1_S, acos05_S, asin05_S, t0_mjd;
-    GpopArrayHost<bool> is_gfct;
-
-    Cnm.alloc(totalElements);
-    Snm.alloc(totalElements);
-    is_gfct.alloc(totalElements);
-    trnd_C.alloc(totalElements);
-    acos1_C.alloc(totalElements);
-    asin1_C.alloc(totalElements);
-    acos05_C.alloc(totalElements);
-    asin05_C.alloc(totalElements);
-    trnd_S.alloc(totalElements);
-    acos1_S.alloc(totalElements);
-    asin1_S.alloc(totalElements);
-    acos05_S.alloc(totalElements);
-    asin05_S.alloc(totalElements);
-    t0_mjd.alloc(totalElements);
+    GpopArrayHost<double> Cnm(totalElements), Snm(totalElements), trnd_C(totalElements),
+        acos1_C(totalElements), asin1_C(totalElements), acos05_C(totalElements),
+        asin05_C(totalElements);
+    GpopArrayHost<double> trnd_S(totalElements), acos1_S(totalElements), asin1_S(totalElements),
+        acos05_S(totalElements), asin05_S(totalElements), t0_mjd(totalElements);
+    GpopArrayHost<bool> is_gfct(totalElements);
 
     // 3. Parse Data Lines
     bool firstDataLine = true;

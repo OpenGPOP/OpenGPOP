@@ -53,7 +53,7 @@ void ForceModel::InitializePropagation(int beforeEpoch, int afterEpoch)
 
 void ForceModel::ComputeGenerationAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
     GpopArrayDevHandle<GpopVector> devVelocity,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 10>> devKMatrix, int stepNum, int kIndex)
+    GpopArrayDevHandle<GpopMatrix3x10> devKMatrix, int stepNum, int kIndex)
 {
     if (kIndex < 0 || kIndex >= CFMConst::rk8StepCount) {
         fprintf(stderr, "kIndex must be between 0 and %d", CFMConst::rk8StepCount - 1);
@@ -79,15 +79,15 @@ void ForceModel::ComputeGenerationAcceleration(GpopArrayDevHandle<GpopVector> de
     double beta = 0.0;
     cublasErrchk(cublasDgemvStridedBatched(*_handle, CUBLAS_OP_N, 3, sourcesNum, &alpha,
         reinterpret_cast<double*>(_accelerations.data()), 3, sourcesNum * 3, _onesVector.data(), 1,
-        0, &beta, reinterpret_cast<double*>(devKMatrix.ptr) + kIndex * 3, 1, 3 * kMatrixColumnCount,
-        _numEntities));
+        0, &beta, reinterpret_cast<double*>(devKMatrix.data()) + kIndex * 3, 1,
+        3 * kMatrixColumnCount, _numEntities));
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
 }
 
 void ForceModel::ComputePropagationAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
     GpopArrayDevHandle<GpopVector> devVelocity,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> devAcceleration, int stepNum,
+    GpopArrayDevHandle<GpopMatrix3x9> devAcceleration, int stepNum,
     int returnColumnIndex)
 {
     GpopVector* devSumTempPointer = _accelerations.data();
@@ -104,6 +104,6 @@ void ForceModel::ComputePropagationAcceleration(GpopArrayDevHandle<GpopVector> d
     const int accelerationColumnsCount = 9;
     cublasErrchk(cublasDgemvStridedBatched(*_handle, CUBLAS_OP_N, 3, sourcesNum, &alpha,
         reinterpret_cast<double*>(_accelerations.data()), 3, sourcesNum * 3, _onesVector.data(), 1,
-        0, &beta, reinterpret_cast<double*>(devAcceleration.ptr) + 3 * returnColumnIndex, 1,
+        0, &beta, reinterpret_cast<double*>(devAcceleration.data()) + 3 * returnColumnIndex, 1,
         3 * accelerationColumnsCount, _numEntities));
 }

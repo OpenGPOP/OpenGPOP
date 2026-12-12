@@ -20,6 +20,6 @@
 #include <cuda_runtime.h>
 __global__ void FinalizePredictionKernel(GpopArrayDevHandle<GpopVector> positions,
     GpopArrayDevHandle<GpopVector> velocities,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> accelerationMatrix,
+    GpopArrayDevHandle<GpopMatrix3x9> accelerationMatrix,
     GpopArrayDevHandle<GpopVector> smallS, GpopArrayDevHandle<GpopVector> bigS, uint numSatellites,
     double timeStep);

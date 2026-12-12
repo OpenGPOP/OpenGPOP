@@ -38,13 +38,13 @@ TEST_F(RK8Test, Stationary)
     double hostPosition[3] = { 1.0, 1.0, 1.0 };
     double hostVelocity[3] = { 0.0, 0.0, 0.0 };
 
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devPositionMatrix;
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devVelocityMatrix;
+    GpopArrayDev<GpopMatrix3x9> devPositionMatrix;
+    GpopArrayDev<GpopMatrix3x9> devVelocityMatrix;
     GpopArrayDev<GpopVector> devTempX;
     GpopArrayDev<GpopVector> devTempV;
 
-    GpopMatrixCustom<double, 3, 9> initPositionMatrix {};
-    GpopMatrixCustom<double, 3, 9> initVelocityMatrix {};
+    GpopMatrix3x9 initPositionMatrix {};
+    GpopMatrix3x9 initVelocityMatrix {};
     for (int i = 0; i < 3; i++) {
         initPositionMatrix(i, 4) = hostPosition[i];
         initVelocityMatrix(i, 4) = hostVelocity[i];
@@ -130,8 +130,8 @@ TEST_F(RK8Test, Stationary)
         0.0,
     };
 
-    GpopMatrixCustom<double, 3, 9> calculatedPosition;
-    GpopMatrixCustom<double, 3, 9> calculatedVelocity;
+    GpopMatrix3x9 calculatedPosition;
+    GpopMatrix3x9 calculatedVelocity;
     devPositionMatrix.copyOut(&calculatedPosition, 1);
     devVelocityMatrix.copyOut(&calculatedVelocity, 1);
 
@@ -150,13 +150,13 @@ std::vector<double> Propagate(accelerationFunction accelFun, double stepSize)
     double hostPosition[3] = { 0.0, 0.0, 0.0 };
     double hostVelocity[3] = { 0.0, 0.0, 0.0 };
 
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devPositionMatrix;
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devVelocityMatrix;
+    GpopArrayDev<GpopMatrix3x9> devPositionMatrix;
+    GpopArrayDev<GpopMatrix3x9> devVelocityMatrix;
     GpopArrayDev<GpopVector> devTempX;
     GpopArrayDev<GpopVector> devTempV;
 
-    GpopMatrixCustom<double, 3, 9> initPositionMatrix {};
-    GpopMatrixCustom<double, 3, 9> initVelocityMatrix {};
+    GpopMatrix3x9 initPositionMatrix {};
+    GpopMatrix3x9 initVelocityMatrix {};
     for (int i = 0; i < 3; i++) {
         initPositionMatrix(i, 4) = hostPosition[i];
         initVelocityMatrix(i, 4) = hostVelocity[i];

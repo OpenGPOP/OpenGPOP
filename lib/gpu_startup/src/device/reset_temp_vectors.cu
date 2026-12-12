@@ -18,9 +18,9 @@
 
 __global__ void ResetTempVectorsKernel(GpopArrayDevHandle<GpopVector> temp_x,
     GpopArrayDevHandle<GpopVector> temp_v,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> positionMatrix,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> velocityMatrix,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 10>> kx, uint numSatellites, int step, int k)
+    GpopArrayDevHandle<GpopMatrix3x9> positionMatrix,
+    GpopArrayDevHandle<GpopMatrix3x9> velocityMatrix,
+    GpopArrayDevHandle<GpopMatrix3x10> kx, uint numSatellites, int step, int k)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= numSatellites)

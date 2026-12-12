@@ -18,8 +18,8 @@
 
 __global__ void MoveStateToTempKernel(GpopArrayDevHandle<GpopVector> tempX,
     GpopArrayDevHandle<GpopVector> tempV,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> positionMatrix,
-    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> velocityMatrix, int rowIndex,
+    GpopArrayDevHandle<GpopMatrix3x9> positionMatrix,
+    GpopArrayDevHandle<GpopMatrix3x9> velocityMatrix, int rowIndex,
     uint numSatellites)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;

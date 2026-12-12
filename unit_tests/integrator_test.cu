@@ -40,12 +40,12 @@ TEST_F(IntegratorTest, MockForceModel)
     forceModel.InitializeGeneration(4, 4);
     GpopArrayDev<GpopVector> devPosition;
     GpopArrayDev<GpopVector> devVelocity;
-    GpopArrayDev<GpopMatrixCustom<double, 3, 10>> devKMatrix;
+    GpopArrayDev<GpopMatrix3x10> devKMatrix;
     devPosition.alloc(1);
     devVelocity.alloc(1);
     devKMatrix.alloc(1);
     forceModel.ComputeGenerationAcceleration(devPosition, devVelocity, devKMatrix, 1, 0);
-    GpopMatrixCustom<double, 3, 10> hostKMatrix;
+    GpopMatrix3x10 hostKMatrix;
     devKMatrix.copyOut(&hostKMatrix, 1);
 
     EXPECT_EQ(hostKMatrix(0, 0), 1);
@@ -217,7 +217,7 @@ TEST_F(IntegratorTest, FinalizeCorrectionKernel)
     GpopArrayDev<GpopVector> devVelocity;
     GpopArrayDev<GpopVector> devBigS;
     GpopArrayDev<GpopVector> devSmallS;
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix;
+    GpopArrayDev<GpopMatrix3x9> devAccelerationMatrix;
     devPosition.alloc(1);
     devVelocity.alloc(1);
     devBigS.alloc(1);
@@ -230,8 +230,8 @@ TEST_F(IntegratorTest, FinalizeCorrectionKernel)
     devSmallS.copyIn(hostSmallS, 1);
     devAccelerationMatrix.copyIn(hostAccelerationMatrix, 1);
 
-    GpopArrayDev<GpopMatrixCustom<double, 10, 9>> devA;
-    GpopArrayDev<GpopMatrixCustom<double, 10, 9>> devB;
+    GpopArrayDev<GpopMatrix10x9> devA;
+    GpopArrayDev<GpopMatrix10x9> devB;
     gpu_constants::createCoefficients(devA, devB);
 
     FinalizeCorrectionKernel<<<1, 1>>>(devPosition, devVelocity, devAccelerationMatrix, devSmallS,

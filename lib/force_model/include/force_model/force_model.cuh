@@ -58,7 +58,7 @@ public:
     // by the caller.
     void ComputeGenerationAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
         GpopArrayDevHandle<GpopVector> devVelocity,
-        GpopArrayDevHandle<GpopMatrixCustom<double, 3, 10>> devKMatrix, int stepNum,
+        GpopArrayDevHandle<GpopMatrix3x10> devKMatrix, int stepNum,
         int kIndex) override;
 
     // ----------------------------
@@ -72,7 +72,7 @@ public:
     // here are not managed by this class and should be allocated and freed by the caller.
     void ComputePropagationAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
         GpopArrayDevHandle<GpopVector> devVelocity,
-        GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> devAcceleration, int stepNum,
+        GpopArrayDevHandle<GpopMatrix3x9> devAcceleration, int stepNum,
         int returnColumnIndex) override;
 
 private:
