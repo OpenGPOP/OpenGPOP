@@ -21,49 +21,49 @@
 // Utility functions for reference system transformations
 namespace RefSysTrans {
 
-__host__ __device__ void CreateRotX(double angle, double* ptr)
+__host__ __device__ void CreateRotX(double angle, GpopMatrix& mat)
 {
     double c = cos(angle);
     double s = sin(angle);
-    ptr[SQ_C2IDX(0, 0, 3)] = 1.0;
-    ptr[SQ_C2IDX(0, 1, 3)] = 0.0;
-    ptr[SQ_C2IDX(0, 2, 3)] = 0.0;
-    ptr[SQ_C2IDX(1, 0, 3)] = 0.0;
-    ptr[SQ_C2IDX(1, 1, 3)] = c;
-    ptr[SQ_C2IDX(1, 2, 3)] = s;
-    ptr[SQ_C2IDX(2, 0, 3)] = 0.0;
-    ptr[SQ_C2IDX(2, 1, 3)] = -s;
-    ptr[SQ_C2IDX(2, 2, 3)] = c;
+    mat(0, 0) = 1.0;
+    mat(0, 1) = 0.0;
+    mat(0, 2) = 0.0;
+    mat(1, 0) = 0.0;
+    mat(1, 1) = c;
+    mat(1, 2) = s;
+    mat(2, 0) = 0.0;
+    mat(2, 1) = -s;
+    mat(2, 2) = c;
 }
 
-__host__ __device__ void CreateRotY(double angle, double* ptr)
+__host__ __device__ void CreateRotY(double angle, GpopMatrix& mat)
 {
     double c = cos(angle);
     double s = sin(angle);
-    ptr[SQ_C2IDX(0, 0, 3)] = c;
-    ptr[SQ_C2IDX(0, 1, 3)] = 0.0;
-    ptr[SQ_C2IDX(0, 2, 3)] = -s;
-    ptr[SQ_C2IDX(1, 0, 3)] = 0.0;
-    ptr[SQ_C2IDX(1, 1, 3)] = 1.0;
-    ptr[SQ_C2IDX(1, 2, 3)] = 0.0;
-    ptr[SQ_C2IDX(2, 0, 3)] = s;
-    ptr[SQ_C2IDX(2, 1, 3)] = 0.0;
-    ptr[SQ_C2IDX(2, 2, 3)] = c;
+    mat(0, 0) = c;
+    mat(0, 1) = 0.0;
+    mat(0, 2) = -s;
+    mat(1, 0) = 0.0;
+    mat(1, 1) = 1.0;
+    mat(1, 2) = 0.0;
+    mat(2, 0) = s;
+    mat(2, 1) = 0.0;
+    mat(2, 2) = c;
 }
 
-__host__ __device__ void CreateRotZ(double angle, double* ptr)
+__host__ __device__ void CreateRotZ(double angle, GpopMatrix& mat)
 {
     double c = cos(angle);
     double s = sin(angle);
-    ptr[SQ_C2IDX(0, 0, 3)] = c;
-    ptr[SQ_C2IDX(0, 1, 3)] = s;
-    ptr[SQ_C2IDX(0, 2, 3)] = 0.0;
-    ptr[SQ_C2IDX(1, 0, 3)] = -s;
-    ptr[SQ_C2IDX(1, 1, 3)] = c;
-    ptr[SQ_C2IDX(1, 2, 3)] = 0.0;
-    ptr[SQ_C2IDX(2, 0, 3)] = 0.0;
-    ptr[SQ_C2IDX(2, 1, 3)] = 0.0;
-    ptr[SQ_C2IDX(2, 2, 3)] = 1.0;
+    mat(0, 0) = c;
+    mat(0, 1) = s;
+    mat(0, 2) = 0.0;
+    mat(1, 0) = -s;
+    mat(1, 1) = c;
+    mat(1, 2) = 0.0;
+    mat(2, 0) = 0.0;
+    mat(2, 1) = 0.0;
+    mat(2, 2) = 1.0;
 }
 
 // Computes the Greenwich Apparent Sidereal Time (GAST) using the Equation of Equinoxes method.
@@ -144,13 +144,14 @@ __host__ __device__ double CalendarToMJD(int year, int mon, int day, int h, int 
 }
 
 // Converts MJD in UTC to MJD in TT
-__host__ __device__ double MJD_UTCtoTT(double mjd_UTC, LeapSecondDataset lsDataset)
+template <template <typename> class ArrayT>
+__host__ __device__ double MJD_UTCtoTT(double mjd_UTC, LeapSecondDataset<ArrayT>& lsDataset)
 {
     return mjd_UTC + (lsDataset.getLeapSeconds(mjd_UTC) + CFMConst::TT_TAI) / 86400.0;
 }
 
 // Converts MJD in UTC to MJD in UT1
-__host__ __device__ double MJD_UTCtoUT1(double mjd_UTC, EOPRecord eop)
+__host__ __device__ double MJD_UTCtoUT1(double mjd_UTC, EOPRecord& eop)
 {
     return mjd_UTC + eop.ut1_utc / 86400.0;
 }
@@ -238,11 +239,12 @@ __host__ __device__ void ComputeFTable(double t, double* F)
 // IERS Conventions 2010 Chapter 5 - Transformation between the International Terrestrial Reference
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
-__host__ __device__ double CalculateDelta(double* F, int table_size, NutationTerm* terms)
+template <template <typename> class ArrayT>
+__host__ __device__ double CalculateDelta(double* F, ArrayT<NutationTerm>& terms)
 {
     double result = 0;
     // We add from the smallest values to preserve numerical precision
-    for (int i = table_size - 1; i >= 0; i--) {
+    for (int i = static_cast<int>(terms.size()) - 1; i >= 0; i--) {
         double arg = 0;
         for (int k = 13; k >= 0; k--) {
             arg += F[k] * terms[i].args[k];
@@ -302,8 +304,10 @@ __host__ __device__ void CalculatePrecessionQuantities(
 // IERS Conventions 2010 Chapter 5 - Transformation between the International Terrestrial Reference
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
-__host__ __device__ void CreateQMatrixComponents(double* R1, double* R2, double* R3, double* R4,
-    double mjd_TT, TimePointDatasets* datasets, double* F, double* delta_psi_out, double* eps_A_out)
+template <template <typename> class ArrayT>
+__host__ __device__ void CreateQMatrixComponents(GpopMatrix& R1, GpopMatrix& R2, GpopMatrix& R3,
+    GpopMatrix& R4, double mjd_TT, TimePointDatasets<ArrayT>* datasets, double* F,
+    double* delta_psi_out, double* eps_A_out)
 {
     double t = (mjd_TT - CFMConst::MJD_J2000) / 36525.0; // eq. 5.2
 
@@ -311,13 +315,13 @@ __host__ __device__ void CreateQMatrixComponents(double* R1, double* R2, double*
     double delta_psi = 0, delta_eps = 0;
     ComputeFTable(t, F);
 
-    NutationTables nut_tables = datasets->nutDataset.lon;
-    delta_psi += CalculateDelta(F, nut_tables.j0_size, nut_tables.j0);
-    delta_psi += CalculateDelta(F, nut_tables.j1_size, nut_tables.j1) * t;
+    NutationTables<ArrayT>* nut_tables = &datasets->nutDataset.lon;
+    delta_psi += CalculateDelta(F, nut_tables->j0);
+    delta_psi += CalculateDelta(F, nut_tables->j1) * t;
 
-    nut_tables = datasets->nutDataset.obl;
-    delta_eps += CalculateDelta(F, nut_tables.j0_size, nut_tables.j0);
-    delta_eps += CalculateDelta(F, nut_tables.j1_size, nut_tables.j1) * t;
+    nut_tables = &datasets->nutDataset.obl;
+    delta_eps += CalculateDelta(F, nut_tables->j0);
+    delta_eps += CalculateDelta(F, nut_tables->j1) * t;
 
     double eps_A, gamma_bar, phi_bar, psi_bar;
     CalculatePrecessionQuantities(t, eps_A, gamma_bar, phi_bar, psi_bar);
@@ -346,7 +350,7 @@ __host__ __device__ void CreateQMatrixComponents(double* R1, double* R2, double*
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
 __host__ __device__ void CreateWMatrixComponents(
-    double* R1, double* R2, double* R3, double mjd_TT, EOPRecord eop_record)
+    GpopMatrix& R1, GpopMatrix& R2, GpopMatrix& R3, double mjd_TT, EOPRecord eop_record)
 {
     double t = (mjd_TT - CFMConst::MJD_J2000) / 36525.0; // eq. 5.2
     double s_prim = -47e-6 * t / CFMConst::ArcsPerRad; // eq. 5.13
@@ -364,7 +368,7 @@ __host__ __device__ void CreateWMatrixComponents(
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
 __host__ __device__ void CreateRMatrix(
-    double* R, double mjd_UT1, double mjd_TT, double delta_psi, double eps_A, double* F)
+    GpopMatrix& R, double mjd_UT1, double mjd_TT, double delta_psi, double eps_A, double* F)
 {
     CreateRotZ(-GAST(mjd_UT1, mjd_TT, delta_psi, eps_A, F), R);
 }
@@ -374,4 +378,22 @@ __host__ __device__ double NTPToMJD(long long ntp_seconds)
 {
     return CFMConst::MJD_EPOCH_1900 + (static_cast<double>(ntp_seconds) / 86400.0);
 }
+
+template __host__ __device__ double MJD_UTCtoTT<GpopArrayHost>(
+    double mjd_UTC, LeapSecondDataset<GpopArrayHost>& lsDataset);
+template __host__ __device__ double MJD_UTCtoTT<GpopArrayDev>(
+    double mjd_UTC, LeapSecondDataset<GpopArrayDev>& lsDataset);
+
+template __host__ __device__ double CalculateDelta<GpopArrayHost>(
+    double* F, GpopArrayHost<NutationTerm>& terms);
+template __host__ __device__ double CalculateDelta<GpopArrayDev>(
+    double* F, GpopArrayDev<NutationTerm>& terms);
+
+template __host__ __device__ void CreateQMatrixComponents<GpopArrayHost>(GpopMatrix& R1,
+    GpopMatrix& R2, GpopMatrix& R3, GpopMatrix& R4, double mjd_TT,
+    TimePointDatasets<GpopArrayHost>* datasets, double* F, double* delta_psi_out,
+    double* eps_A_out);
+template __host__ __device__ void CreateQMatrixComponents<GpopArrayDev>(GpopMatrix& R1,
+    GpopMatrix& R2, GpopMatrix& R3, GpopMatrix& R4, double mjd_TT,
+    TimePointDatasets<GpopArrayDev>* datasets, double* F, double* delta_psi_out, double* eps_A_out);
 }

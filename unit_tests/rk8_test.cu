@@ -38,20 +38,26 @@ TEST_F(RK8Test, Stationary)
     double hostPosition[3] = { 1.0, 1.0, 1.0 };
     double hostVelocity[3] = { 0.0, 0.0, 0.0 };
 
-    double* devPositionMatrix;
-    double* devVelocityMatrix;
-    double* devTempX;
-    double* devTempV;
+    GpopArrayDev<GpopMatrix3x9> devPositionMatrix;
+    GpopArrayDev<GpopMatrix3x9> devVelocityMatrix;
+    GpopArrayDev<GpopVector> devTempX;
+    GpopArrayDev<GpopVector> devTempV;
 
-    gpuErrchk(cudaMalloc((void**)&devPositionMatrix, numSatellites * 3 * 9 * sizeof(double)));
-    gpuErrchk(cudaMalloc((void**)&devVelocityMatrix, numSatellites * 3 * 9 * sizeof(double)));
-    gpuErrchk(cudaMalloc((void**)&devTempX, numSatellites * 3 * sizeof(double)));
-    gpuErrchk(cudaMalloc((void**)&devTempV, numSatellites * 3 * sizeof(double)));
+    GpopMatrix3x9 initPositionMatrix {};
+    GpopMatrix3x9 initVelocityMatrix {};
+    for (int i = 0; i < 3; i++) {
+        initPositionMatrix(i, 4) = hostPosition[i];
+        initVelocityMatrix(i, 4) = hostVelocity[i];
+    }
+    devPositionMatrix.alloc(numSatellites);
+    devVelocityMatrix.alloc(numSatellites);
+    devPositionMatrix.copyIn(&initPositionMatrix, 1);
+    devVelocityMatrix.copyIn(&initVelocityMatrix, 1);
 
-    cudaMemcpy(devPositionMatrix + 3 * 4, hostPosition, 3 * sizeof(double), cudaMemcpyHostToDevice);
-    cudaMemcpy(devVelocityMatrix + 3 * 4, hostVelocity, 3 * sizeof(double), cudaMemcpyHostToDevice);
-    cudaMemcpy(devTempX, hostPosition, 3 * sizeof(double), cudaMemcpyHostToDevice);
-    cudaMemcpy(devTempV, hostVelocity, 3 * sizeof(double), cudaMemcpyHostToDevice);
+    devTempX.alloc(numSatellites);
+    devTempV.alloc(numSatellites);
+    devTempX.copyIn(hostPosition, 1);
+    devTempV.copyIn(hostVelocity, 1);
 
     NoAcceleration noAcceleration;
     MockForceModel forceModel(numSatellites, stepSize, noAcceleration);
@@ -124,23 +130,16 @@ TEST_F(RK8Test, Stationary)
         0.0,
     };
 
-    double calculatedPosition[9 * 3];
-    double calculatedVelocity[9 * 3];
-
-    cudaMemcpy(
-        calculatedPosition, devPositionMatrix, 9 * 3 * sizeof(double), cudaMemcpyDeviceToHost);
-    cudaMemcpy(
-        calculatedVelocity, devVelocityMatrix, 9 * 3 * sizeof(double), cudaMemcpyDeviceToHost);
+    GpopMatrix3x9 calculatedPosition;
+    GpopMatrix3x9 calculatedVelocity;
+    devPositionMatrix.copyOut(&calculatedPosition, 1);
+    devVelocityMatrix.copyOut(&calculatedVelocity, 1);
 
     for (int i = 0; i < 9 * 3; i++) {
-        EXPECT_EQ(expectedPositions[i], calculatedPosition[i]) << "Mismatch at " << i;
-        EXPECT_EQ(expectedVelocity[i], calculatedVelocity[i]) << "Mismatch at " << i;
+        EXPECT_EQ(expectedPositions[i], calculatedPosition.data[i]) << "Mismatch at " << i;
+        EXPECT_EQ(expectedVelocity[i], calculatedVelocity.data[i]) << "Mismatch at " << i;
     }
 
-    cudaFree(devPositionMatrix);
-    cudaFree(devVelocityMatrix);
-    cudaFree(devTempX);
-    cudaFree(devTempV);
     cublasDestroy(cublas);
 }
 
@@ -151,20 +150,26 @@ std::vector<double> Propagate(accelerationFunction accelFun, double stepSize)
     double hostPosition[3] = { 0.0, 0.0, 0.0 };
     double hostVelocity[3] = { 0.0, 0.0, 0.0 };
 
-    double* devPositionMatrix;
-    double* devVelocityMatrix;
-    double* devTempX;
-    double* devTempV;
+    GpopArrayDev<GpopMatrix3x9> devPositionMatrix;
+    GpopArrayDev<GpopMatrix3x9> devVelocityMatrix;
+    GpopArrayDev<GpopVector> devTempX;
+    GpopArrayDev<GpopVector> devTempV;
 
-    gpuErrchk(cudaMalloc((void**)&devPositionMatrix, numSatellites * 3 * 9 * sizeof(double)));
-    gpuErrchk(cudaMalloc((void**)&devVelocityMatrix, numSatellites * 3 * 9 * sizeof(double)));
-    gpuErrchk(cudaMalloc((void**)&devTempX, numSatellites * 3 * sizeof(double)));
-    gpuErrchk(cudaMalloc((void**)&devTempV, numSatellites * 3 * sizeof(double)));
+    GpopMatrix3x9 initPositionMatrix {};
+    GpopMatrix3x9 initVelocityMatrix {};
+    for (int i = 0; i < 3; i++) {
+        initPositionMatrix(i, 4) = hostPosition[i];
+        initVelocityMatrix(i, 4) = hostVelocity[i];
+    }
+    devPositionMatrix.alloc(numSatellites);
+    devVelocityMatrix.alloc(numSatellites);
+    devPositionMatrix.copyIn(&initPositionMatrix, 1);
+    devVelocityMatrix.copyIn(&initVelocityMatrix, 1);
 
-    cudaMemcpy(devPositionMatrix + 3 * 4, hostPosition, 3 * sizeof(double), cudaMemcpyHostToDevice);
-    cudaMemcpy(devVelocityMatrix + 3 * 4, hostVelocity, 3 * sizeof(double), cudaMemcpyHostToDevice);
-    cudaMemcpy(devTempX, hostPosition, 3 * sizeof(double), cudaMemcpyHostToDevice);
-    cudaMemcpy(devTempV, hostVelocity, 3 * sizeof(double), cudaMemcpyHostToDevice);
+    devTempX.alloc(numSatellites);
+    devTempV.alloc(numSatellites);
+    devTempX.copyIn(hostPosition, 1);
+    devTempV.copyIn(hostVelocity, 1);
 
     MockForceModel forceModel(numSatellites, stepSize, accelFun);
     cublasHandle_t cublas;
@@ -177,20 +182,10 @@ std::vector<double> Propagate(accelerationFunction accelFun, double stepSize)
         rk8.step(-i);
     }
 
-    double calculatedPosition[9 * 3];
-
-    cudaMemcpy(
-        calculatedPosition, devPositionMatrix, 9 * 3 * sizeof(double), cudaMemcpyDeviceToHost);
-
-    cudaFree(devPositionMatrix);
-    cudaFree(devVelocityMatrix);
-    cudaFree(devTempX);
-    cudaFree(devTempV);
-    cublasDestroy(cublas);
     std::vector<double> positions(9 * 3);
-    for (size_t i = 0; i < positions.size(); i++) {
-        positions[i] = calculatedPosition[i];
-    }
+    devPositionMatrix.copyOut(positions.data(), 1);
+
+    cublasDestroy(cublas);
     return positions;
 }
 

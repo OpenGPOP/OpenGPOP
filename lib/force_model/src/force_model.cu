@@ -31,17 +31,12 @@ void ForceModel::PreInitialize()
 
     // Allocate memory for summation matrix
     auto sourcesNum = _accelerationSources.size();
-    gpuErrchk(
-        cudaMalloc(&_devAccelerationSumMatrix, sizeof(double) * sourcesNum * 3 * _numEntities));
-    gpuErrchk(
-        cudaMemset(_devAccelerationSumMatrix, 0, sizeof(double) * sourcesNum * 3 * _numEntities));
+    _accelerations.alloc(sourcesNum * _numEntities);
+    _accelerations.fill(GpopVector { { 0.0, 0.0, 0.0 } });
 
     // Setup the ones vector for acceleration source summation
-    std::vector<double> ones;
-    ones.insert(ones.end(), sourcesNum, 1.0);
-    gpuErrchk(cudaMalloc(&_devOnesVector, sizeof(double) * sourcesNum));
-    gpuErrchk(cudaMemcpy(
-        _devOnesVector, ones.data(), sizeof(double) * sourcesNum, cudaMemcpyHostToDevice));
+    _onesVector.alloc(sourcesNum);
+    _onesVector.fill(1.0);
 }
 
 void ForceModel::InitializeGeneration(int beforeEpoch, int afterEpoch)
@@ -56,8 +51,9 @@ void ForceModel::InitializePropagation(int beforeEpoch, int afterEpoch)
     _timePoints.CalculateParameters(arrayLength, false, beforeEpoch);
 }
 
-void ForceModel::ComputeGenerationAcceleration(
-    double* devPosition, double* devVelocity, double* devKMatrix, int stepNum, int kIndex)
+void ForceModel::ComputeGenerationAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
+    GpopArrayDevHandle<GpopVector> devVelocity,
+    GpopArrayDevHandle<GpopMatrix3x10> devKMatrix, int stepNum, int kIndex)
 {
     if (kIndex < 0 || kIndex >= CFMConst::rk8StepCount) {
         fprintf(stderr, "kIndex must be between 0 and %d", CFMConst::rk8StepCount - 1);
@@ -70,33 +66,36 @@ void ForceModel::ComputeGenerationAcceleration(
         stepNum -= 1;
     int arrayIndex = (stepNum + 4) * kMatrixColumnCount + kIndex;
 
-    double* devSumTempPointer = _devAccelerationSumMatrix;
+    GpopVector* devSumTempPointer = _accelerations.data();
     auto sourcesNum = _accelerationSources.size();
     for (const auto& source : _accelerationSources) {
-        source->ComputeAcceleration(
-            devPosition, devVelocity, arrayIndex, devSumTempPointer, sourcesNum);
-        devSumTempPointer += 3;
+        source->ComputeAcceleration(devPosition, devVelocity, arrayIndex,
+            GpopArrayDevHandle<GpopVector> { devSumTempPointer, _numEntities }, sourcesNum);
+        devSumTempPointer += 1;
     }
 
     // Calculate sum of all acceleration sources
     double alpha = 1.0;
     double beta = 0.0;
     cublasErrchk(cublasDgemvStridedBatched(*_handle, CUBLAS_OP_N, 3, sourcesNum, &alpha,
-        _devAccelerationSumMatrix, 3, sourcesNum * 3, _devOnesVector, 1, 0, &beta,
-        devKMatrix + kIndex * 3, 1, 3 * kMatrixColumnCount, _numEntities));
+        reinterpret_cast<double*>(_accelerations.data()), 3, sourcesNum * 3, _onesVector.data(), 1,
+        0, &beta, reinterpret_cast<double*>(devKMatrix.data()) + kIndex * 3, 1,
+        3 * kMatrixColumnCount, _numEntities));
     gpuErrchk(cudaGetLastError());
     gpuErrchk(cudaDeviceSynchronize());
 }
 
-void ForceModel::ComputePropagationAcceleration(double* devPosition, double* devVelocity,
-    double* devAcceleration, int stepNum, int returnColumnIndex)
+void ForceModel::ComputePropagationAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
+    GpopArrayDevHandle<GpopVector> devVelocity,
+    GpopArrayDevHandle<GpopMatrix3x9> devAcceleration, int stepNum,
+    int returnColumnIndex)
 {
-    double* devSumTempPointer = _devAccelerationSumMatrix;
+    GpopVector* devSumTempPointer = _accelerations.data();
     auto sourcesNum = _accelerationSources.size();
     for (const auto& source : _accelerationSources) {
-        source->ComputeAcceleration(
-            devPosition, devVelocity, stepNum, devSumTempPointer, sourcesNum);
-        devSumTempPointer += 3;
+        source->ComputeAcceleration(devPosition, devVelocity, stepNum,
+            GpopArrayDevHandle<GpopVector> { devSumTempPointer, _numEntities }, sourcesNum);
+        devSumTempPointer += 1;
     }
 
     // Calculate sum of all acceleration sources
@@ -104,12 +103,7 @@ void ForceModel::ComputePropagationAcceleration(double* devPosition, double* dev
     double beta = 0.0;
     const int accelerationColumnsCount = 9;
     cublasErrchk(cublasDgemvStridedBatched(*_handle, CUBLAS_OP_N, 3, sourcesNum, &alpha,
-        _devAccelerationSumMatrix, 3, sourcesNum * 3, _devOnesVector, 1, 0, &beta,
-        devAcceleration + 3 * returnColumnIndex, 1, 3 * accelerationColumnsCount, _numEntities));
-}
-
-ForceModel::~ForceModel()
-{
-    CUDA_SAFE_FREE(_devAccelerationSumMatrix);
-    CUDA_SAFE_FREE(_devOnesVector);
+        reinterpret_cast<double*>(_accelerations.data()), 3, sourcesNum * 3, _onesVector.data(), 1,
+        0, &beta, reinterpret_cast<double*>(devAcceleration.data()) + 3 * returnColumnIndex, 1,
+        3 * accelerationColumnsCount, _numEntities));
 }

@@ -18,7 +18,8 @@
 #include <cuda_runtime.h>
 
 __global__ void CopyPrevStateKernel(
-    double* positionMatrix, double* velocityMatrix, uint numSatellites, int step)
+    GpopArrayDevHandle<GpopMatrix3x9> positionMatrix,
+    GpopArrayDevHandle<GpopMatrix3x9> velocityMatrix, uint numSatellites, int step)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= numSatellites)
@@ -26,9 +27,7 @@ __global__ void CopyPrevStateKernel(
     int direction = step > 0 ? -1 : +1;
 #pragma unroll
     for (int i = 0; i < 3; i++) {
-        positionMatrix[idx * 3 * 9 + (4 + step) * 3 + i]
-            = positionMatrix[idx * 3 * 9 + (step + 4 + direction) * 3 + i];
-        velocityMatrix[idx * 3 * 9 + (4 + step) * 3 + i]
-            = velocityMatrix[idx * 3 * 9 + (step + 4 + direction) * 3 + i];
+        positionMatrix[idx](i, 4 + step) = positionMatrix[idx](i, step + 4 + direction);
+        velocityMatrix[idx](i, 4 + step) = velocityMatrix[idx](i, step + 4 + direction);
     }
 }

@@ -16,7 +16,12 @@
 
 #pragma once
 
+#include "types/arrays.hpp"
+#include "types/math.hpp"
 #include <cuda_runtime.h>
 
-__global__ void ResetTempVectorsKernel(double* temp_x, double* temp_v, double* positionMatrix,
-    double* velocityMatrix, double* kx, uint numSatellites, int step, int k);
+__global__ void ResetTempVectorsKernel(GpopArrayDevHandle<GpopVector> temp_x,
+    GpopArrayDevHandle<GpopVector> temp_v,
+    GpopArrayDevHandle<GpopMatrix3x9> positionMatrix,
+    GpopArrayDevHandle<GpopMatrix3x9> velocityMatrix,
+    GpopArrayDevHandle<GpopMatrix3x10> kx, uint numSatellites, int step, int k);

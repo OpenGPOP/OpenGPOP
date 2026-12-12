@@ -18,27 +18,26 @@
 
 #include "cublas_v2.h"
 #include "gpu_utils/gpu_utils.cuh"
+#include "types/arrays.hpp"
+#include "types/math.hpp"
 #include <cuda_runtime.h>
-#include <tuple>
 
 class PerturbationGenerator {
-    double epochPositionHost[3];
-    double epochVelocityHost[3];
+    GpopVector epochPositionHost;
+    GpopVector epochVelocityHost;
 
 public:
-    PerturbationGenerator(double epochPosition[3], double epochVelocity[3])
+    PerturbationGenerator(const GpopVector& epochPosition, const GpopVector& epochVelocity)
+        : epochPositionHost(epochPosition)
+        , epochVelocityHost(epochVelocity)
     {
-        for (int i = 0; i < 3; ++i) {
-            this->epochPositionHost[i] = epochPosition[i];
-            this->epochVelocityHost[i] = epochVelocity[i];
-        }
     }
 
-    ~PerturbationGenerator() { }
+    ~PerturbationGenerator() = default;
 
     // In the object pointers are not null, they will be added to the end of the perturbed
     // satellites. If they are null, the perturbed satellites will be generated without them.
-    std::tuple<double*, double*> generatePerturbedSatellites(int numSatellites,
-        double perturbationStrength, double* objectPosition = nullptr,
-        double* objectVelocity = nullptr);
+    void generatePerturbedSatellites(int numSatellites, double perturbationStrength,
+        GpopArrayDev<GpopVector>& positions, GpopArrayDev<GpopVector>& velocities,
+        const GpopVector* objectPosition = nullptr, const GpopVector* objectVelocity = nullptr);
 };

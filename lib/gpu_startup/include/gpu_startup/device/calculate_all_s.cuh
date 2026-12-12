@@ -15,7 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
+#include "types/arrays.hpp"
+#include "types/math.hpp"
 #include <cuda_runtime.h>
 
-__global__ void CalculateAllSKernel(
-    double* bigS, double* smallS, double* accelerationMatrix, uint numSatellites);
+__global__ void CalculateAllSKernel(GpopArrayDevHandle<GpopMatrix3x9> bigS,
+    GpopArrayDevHandle<GpopMatrix3x9> smallS,
+    GpopArrayDevHandle<GpopMatrix3x9> accelerationMatrix, uint numSatellites);

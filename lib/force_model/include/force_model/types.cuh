@@ -15,33 +15,62 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
-#include "types/Parameters.hpp"
+#include "gpu_utils/gpu_utils.cuh"
+#include "types/arrays.hpp"
+#include "types/math.hpp"
+#include "types/exec_params.hpp"
 #include <array>
 #include <cstddef>
 #include <cstring>
+#include <cuda_runtime_api.h>
+#include <utility>
+
+struct TimePointParametersSlice {
+    GpopMatrix* ITRS_to_GCRS;
+    double* mjd;
+};
 
 struct TimePointParameters {
     // International Terrestrial Reference System (ITRS) to Geocentric Celestial Reference System
     // (GCRS) transformation matrix. The inverse transformation (GCRS to ITRS) is the transpose of
     // this matrix, since it's orthogonal.
-    double* ITRS_to_GCRS = nullptr;
-    double* mjd = nullptr;
+    GpopArrayDev<GpopMatrix> ITRS_to_GCRS;
+    GpopArrayDev<double> mjd;
+
+    TimePointParameters() = default;
+    explicit TimePointParameters(uint N)
+        : ITRS_to_GCRS(N)
+        , mjd(N)
+    {
+    }
 };
 
 struct TimePointTempParameters {
     // 4 matrices, which multiplied give the Q(t) matrix
-    double* Q_R1 = nullptr;
-    double* Q_R2 = nullptr;
-    double* Q_R3 = nullptr;
-    double* Q_R4 = nullptr;
+    GpopArrayDev<GpopMatrix> Q_R1;
+    GpopArrayDev<GpopMatrix> Q_R2;
+    GpopArrayDev<GpopMatrix> Q_R3;
+    GpopArrayDev<GpopMatrix> Q_R4;
 
     // 3 matrices, which multiplied give the W(t) matrix
-    double* W_R1 = nullptr;
-    double* W_R2 = nullptr;
-    double* W_R3 = nullptr;
+    GpopArrayDev<GpopMatrix> W_R1;
+    GpopArrayDev<GpopMatrix> W_R2;
+    GpopArrayDev<GpopMatrix> W_R3;
 
     // The R(t) matrix
-    double* R = nullptr;
+    GpopArrayDev<GpopMatrix> R;
+
+    explicit TimePointTempParameters(uint N)
+        : Q_R1(N)
+        , Q_R2(N)
+        , Q_R3(N)
+        , Q_R4(N)
+        , W_R1(N)
+        , W_R2(N)
+        , W_R3(N)
+        , R(N)
+    {
+    }
 };
 
 struct NutationTerm {
@@ -50,16 +79,14 @@ struct NutationTerm {
     std::array<int, 14> args;
 };
 
-struct NutationTables {
-    NutationTerm* j0 = nullptr;
-    NutationTerm* j1 = nullptr;
-    size_t j0_size;
-    size_t j1_size;
+template <template <typename> class ArrayT> struct NutationTables {
+    ArrayT<NutationTerm> j0;
+    ArrayT<NutationTerm> j1;
 };
 
-struct NutationDataset {
-    NutationTables lon;
-    NutationTables obl;
+template <template <typename> class ArrayT> struct NutationDataset {
+    NutationTables<ArrayT> lon;
+    NutationTables<ArrayT> obl;
 };
 
 // Struct representing a single extracted row
@@ -70,16 +97,16 @@ struct EOPRecord {
     double ut1_utc;
 };
 
-struct EOPDataset {
-    EOPRecord* records = nullptr;
-    size_t size = 0;
+template <template <typename> class ArrayT> struct EOPDataset {
+    ArrayT<EOPRecord> records;
 
     // Find records by MJD_UTC using binary search and perform linear interpolation.
     // Clamps to the first or last value if out of bounds.
     __host__ __device__ EOPRecord getRecord(double target_mjd) const
     {
+        const uint count = records.size();
         // Safety check for empty dataset
-        if (size == 0) {
+        if (count == 0) {
             return EOPRecord { -1.0, 0.0, 0.0, 0.0 };
         }
 
@@ -87,13 +114,13 @@ struct EOPDataset {
         if (target_mjd <= records[0].mjd_utc) {
             return records[0];
         }
-        if (target_mjd >= records[size - 1].mjd_utc) {
-            return records[size - 1];
+        if (target_mjd >= records[count - 1].mjd_utc) {
+            return records[count - 1];
         }
 
         // --- Binary Search ---
         int left = 0;
-        int right = (int)size - 1;
+        int right = static_cast<int>(count) - 1;
 
         while (left <= right) {
             int mid = left + (right - left) / 2;
@@ -130,20 +157,20 @@ struct EOPDataset {
     }
 };
 
-struct LeapSecondDataset {
-    double* mjd_utc = nullptr; // Array of MJD_UTC values when leap seconds occurred
-    double* leap_seconds
-        = nullptr; // Array of cumulative leap seconds corresponding to the MJD_UTC values
-    size_t size; // Number of leap second entries
+template <template <typename> class ArrayT> struct LeapSecondDataset {
+    ArrayT<double> mjd_utc; // Array of MJD_UTC values when leap seconds occurred
+    ArrayT<double>
+        leap_seconds; // Array of cumulative leap seconds corresponding to the MJD_UTC values
 
     // Finds the active leap second offset (TAI - UTC) for a given MJD
     __host__ __device__ double getLeapSeconds(double target_mjd) const
     {
-        if (size == 0 || mjd_utc == nullptr || leap_seconds == nullptr) {
+        const uint count = mjd_utc.size();
+        if (count == 0 || mjd_utc.data() == nullptr || leap_seconds.data() == nullptr) {
             return 0.0;
         }
 
-        for (size_t i = size; i-- > 0;) {
+        for (size_t i = count; i-- > 0;) {
             if (target_mjd >= mjd_utc[i]) {
                 return leap_seconds[i];
             }
@@ -152,10 +179,10 @@ struct LeapSecondDataset {
     }
 };
 
-struct TimePointDatasets {
-    NutationDataset nutDataset;
-    EOPDataset eopDataset;
-    LeapSecondDataset lsDataset;
+template <template <typename> class ArrayT> struct TimePointDatasets {
+    NutationDataset<ArrayT> nutDataset;
+    EOPDataset<ArrayT> eopDataset;
+    LeapSecondDataset<ArrayT> lsDataset;
 };
 
 struct GravityDataset {
@@ -164,43 +191,44 @@ struct GravityDataset {
     double R; // Earth radius
 
     // Triangular tables of harmonic coefficients (of size TRIANGULAR_SIZE(N))
-    double* Cnm = nullptr;
-    double* Snm = nullptr;
-    bool* is_gfct = nullptr;
-    double* trnd_C = nullptr;
-    double* acos1_C = nullptr;
-    double* asin1_C = nullptr;
-    double* acos05_C = nullptr;
-    double* asin05_C = nullptr;
-    double* trnd_S = nullptr;
-    double* acos1_S = nullptr;
-    double* asin1_S = nullptr;
-    double* acos05_S = nullptr;
-    double* asin05_S = nullptr;
-    double* t0_mjd = nullptr;
+    GpopArrayDev<double> Cnm;
+    GpopArrayDev<double> Snm;
+    GpopArrayDev<bool> is_gfct;
+    GpopArrayDev<double> trnd_C;
+    GpopArrayDev<double> acos1_C;
+    GpopArrayDev<double> asin1_C;
+    GpopArrayDev<double> acos05_C;
+    GpopArrayDev<double> asin05_C;
+    GpopArrayDev<double> trnd_S;
+    GpopArrayDev<double> acos1_S;
+    GpopArrayDev<double> asin1_S;
+    GpopArrayDev<double> acos05_S;
+    GpopArrayDev<double> asin05_S;
+    GpopArrayDev<double> t0_mjd;
 
     // Sin and Cos values used for computation (eq. 3-18)
-    double* Cm_bar = nullptr; // Linear, of size numEntities * (N - 1)
-    double* Sm_bar = nullptr; // Linear, of size numEntities * (N - 1)
+    GpopArrayDev<double> Cm_bar; // Linear, of size numEntities * (N - 1)
+    GpopArrayDev<double> Sm_bar; // Linear, of size numEntities * (N - 1)
 
     // Tables of auxiliary coefficients
-    double* xi = nullptr; // Triangular, of size TRIANGULAR_SIZE(N)
-    double* eta = nullptr; // Triangular, of size TRIANGULAR_SIZE(N)
-    double* zeta = nullptr; // Triangular, of size TRIANGULAR_SIZE(N)
-    double* delta = nullptr; // Linear, of size N
+    GpopArrayDev<double> xi; // Triangular, of size TRIANGULAR_SIZE(N)
+    GpopArrayDev<double> eta; // Triangular, of size TRIANGULAR_SIZE(N)
+    GpopArrayDev<double> zeta; // Triangular, of size TRIANGULAR_SIZE(N)
+    GpopArrayDev<double> delta; // Linear, of size N
 
     // Values of the normalized derived Legendre functions
-    double* P_bar = nullptr; // Triangular for each entity, of size TRIANGULAR_SIZE(N) * numEntities
+    GpopArrayDev<double>
+        P_bar; // Triangular for each entity, of size TRIANGULAR_SIZE(N) * numEntities
 
     // Intermediate tables for calculating the acceleration (eq. 4-11, 4-12)
     // Size TRIANGULAR_SIZE(N) * numEntities
-    double* G = nullptr;
-    double* H = nullptr;
-    double* J = nullptr;
-    double* K = nullptr;
+    GpopArrayDev<double> G;
+    GpopArrayDev<double> H;
+    GpopArrayDev<double> J;
+    GpopArrayDev<double> K;
     // Size N * numEntities
-    double* G_temp = nullptr;
-    double* H_temp = nullptr;
-    double* J_temp = nullptr;
-    double* K_temp = nullptr;
+    GpopArrayDev<double> G_temp;
+    GpopArrayDev<double> H_temp;
+    GpopArrayDev<double> J_temp;
+    GpopArrayDev<double> K_temp;
 };

@@ -21,14 +21,14 @@
 #include "force_model/utility/dataset_loaders.cuh"
 #include "gpu_utils/gpu_utils.cuh"
 #include "sofa.h"
-#include "types/Parameters.hpp"
+#include "types/exec_params.hpp"
 #include <cuda_runtime.h>
 #include <cuda_runtime_api.h>
 #include <driver_types.h>
 #include <gtest/gtest.h>
 
 extern void ExpectMatricesNear(
-    const double* actual_matrix, double sofa_matrix[3][3], double tolerance = 1e-12);
+    const GpopMatrix& actual_matrix, double sofa_matrix[3][3], double tolerance = 1e-12);
 
 void GetSofaITRStoGCRS(TimeData defaultStartTime, double result[3][3])
 {
@@ -48,7 +48,8 @@ void GetSofaITRStoGCRS(TimeData defaultStartTime, double result[3][3])
     iauTaitt(tai1, tai2, &tt1, &tt2);
 
     // SOFA: UTC -> UT1
-    auto eop = DatasetLoaders::LoadEOPData("../../data/IAU2000A_EOP.txt");
+    EOPDataset<GpopArrayHost> eop;
+    DatasetLoaders::LoadEOPData("../../data/IAU2000A_EOP.txt", eop);
     auto eop_record = eop.getRecord(mjd_UTC);
     iauUtcut1(u1, u2, eop_record.ut1_utc, &ut11, &ut12);
 
@@ -127,9 +128,9 @@ TEST_F(ForceModelTimePointsTest, GetParameters)
 
     timePoints.CalculateParameters(1, false, 0);
 
-    TimePointParameters paramsDev = timePoints.GetParametersDev(0);
-    double ITRS_to_GCRS[9];
-    cudaMemcpy(&ITRS_to_GCRS, paramsDev.ITRS_to_GCRS, sizeof(ITRS_to_GCRS), cudaMemcpyDeviceToHost);
+    TimePointParametersSlice paramsDev = timePoints.GetParametersDev(0);
+    GpopMatrix ITRS_to_GCRS;
+    cudaMemcpy(&ITRS_to_GCRS, paramsDev.ITRS_to_GCRS, sizeof(GpopMatrix), cudaMemcpyDeviceToHost);
 
     // SOFA Equivalent
     double sofa[3][3];
@@ -147,11 +148,11 @@ TEST_F(ForceModelTimePointsTest, GetMultipleParametersSequence)
     timePoints.CalculateParameters(numSteps, false, 0);
 
     for (int i = 0; i < numSteps; ++i) {
-        TimePointParameters paramsDev = timePoints.GetParametersDev(i);
+        TimePointParametersSlice paramsDev = timePoints.GetParametersDev(i);
 
-        double ITRS_to_GCRS_host[9];
-        cudaMemcpy(&ITRS_to_GCRS_host, paramsDev.ITRS_to_GCRS, sizeof(ITRS_to_GCRS_host),
-            cudaMemcpyDeviceToHost);
+        GpopMatrix ITRS_to_GCRS_host;
+        cudaMemcpy(
+            &ITRS_to_GCRS_host, paramsDev.ITRS_to_GCRS, sizeof(GpopMatrix), cudaMemcpyDeviceToHost);
 
         TimeData currentStartTime = defaultStartTime;
         currentStartTime.Sec += i * stepSize;
@@ -176,11 +177,11 @@ TEST_F(ForceModelTimePointsTest, GetMultipleParametersSequenceBeforeEpoch)
     timePoints.CalculateParameters(numSteps, false, beforeEpoch);
 
     for (int i = 0; i < numSteps; ++i) {
-        TimePointParameters paramsDev = timePoints.GetParametersDev(i);
+        TimePointParametersSlice paramsDev = timePoints.GetParametersDev(i);
 
-        double ITRS_to_GCRS_host[9];
-        cudaMemcpy(&ITRS_to_GCRS_host, paramsDev.ITRS_to_GCRS, sizeof(ITRS_to_GCRS_host),
-            cudaMemcpyDeviceToHost);
+        GpopMatrix ITRS_to_GCRS_host;
+        cudaMemcpy(
+            &ITRS_to_GCRS_host, paramsDev.ITRS_to_GCRS, sizeof(GpopMatrix), cudaMemcpyDeviceToHost);
 
         TimeData currentStartTime = defaultStartTime;
         currentStartTime.Sec += (i - beforeEpoch) * stepSize;
@@ -206,11 +207,11 @@ TEST_F(ForceModelTimePointsTest, GetMultipleParametersSequenceWithMidpoints)
         2.0 / 3.0, 1.0 / 6.0, 1.0, 5.0 / 6.0, 1.0 };
 
     for (int i = 0; i < numSteps; ++i) {
-        TimePointParameters paramsDev = timePoints.GetParametersDev(i);
+        TimePointParametersSlice paramsDev = timePoints.GetParametersDev(i);
 
-        double ITRS_to_GCRS_host[9];
-        cudaMemcpy(&ITRS_to_GCRS_host, paramsDev.ITRS_to_GCRS, sizeof(ITRS_to_GCRS_host),
-            cudaMemcpyDeviceToHost);
+        GpopMatrix ITRS_to_GCRS_host;
+        cudaMemcpy(
+            &ITRS_to_GCRS_host, paramsDev.ITRS_to_GCRS, sizeof(GpopMatrix), cudaMemcpyDeviceToHost);
 
         int midpointCount = CFMConst::rk8StepCount;
         int midpointIndex = i % midpointCount;

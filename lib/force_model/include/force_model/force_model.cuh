@@ -38,7 +38,7 @@ public:
         _accelerationSources.push_back(
             std::make_unique<GravitySource>(handle, numEntities, &_timePoints, params->dsFiles));
     };
-    ~ForceModel();
+    ~ForceModel() = default;
 
     // This method should be called before any other methods of this class.
     // It initializes essential parameters and allocates global constants to device memory.
@@ -56,8 +56,10 @@ public:
     //
     // Device pointers passed here are not managed by this class and should be allocated and freed
     // by the caller.
-    void ComputeGenerationAcceleration(double* devPosition, double* devVelocity, double* devKMatrix,
-        int stepNum, int kIndex) override;
+    void ComputeGenerationAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
+        GpopArrayDevHandle<GpopVector> devVelocity,
+        GpopArrayDevHandle<GpopMatrix3x10> devKMatrix, int stepNum,
+        int kIndex) override;
 
     // ----------------------------
     // Correction and propagation phases
@@ -68,8 +70,10 @@ public:
 
     // This method overwrites the last column of the acceleration matrix. The device pointers passed
     // here are not managed by this class and should be allocated and freed by the caller.
-    void ComputePropagationAcceleration(double* devPosition, double* devVelocity,
-        double* devAcceleration, int stepNum, int returnColumnIndex) override;
+    void ComputePropagationAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
+        GpopArrayDevHandle<GpopVector> devVelocity,
+        GpopArrayDevHandle<GpopMatrix3x9> devAcceleration, int stepNum,
+        int returnColumnIndex) override;
 
 private:
     cublasHandle_t* _handle;
@@ -77,9 +81,8 @@ private:
     unsigned _numEntities;
     double _stepSize;
 
-    // Matrices used to store acceleration from different sources, which are then summed
-    double* _devAccelerationSumMatrix = nullptr;
-    double* _devOnesVector = nullptr;
+    GpopArrayDev<GpopVector> _accelerations;
+    GpopArrayDev<double> _onesVector;
 
     std::vector<std::unique_ptr<IAccelerationSource>> _accelerationSources;
 

@@ -15,7 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
+#include "types/arrays.hpp"
+#include "types/math.hpp"
 #include <cuda_runtime.h>
 
 __global__ void CopyPrevStateKernel(
-    double* positionMatrix, double* velocityMatrix, uint numSatellites, int step);
+    GpopArrayDevHandle<GpopMatrix3x9> positionMatrix,
+    GpopArrayDevHandle<GpopMatrix3x9> velocityMatrix, uint numSatellites,
+    int step);

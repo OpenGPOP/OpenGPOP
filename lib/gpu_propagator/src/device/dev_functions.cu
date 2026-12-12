@@ -17,10 +17,14 @@
 #include "gpu_integrator/device/finalize_prediction.cuh"
 #include "gpu_integrator/device/move_accelerations.cuh"
 #include "gpu_propagator/device/copy_s.cuh"
+#include "gpu_propagator/device/dev_functions.cuh"
 #include "gpu_propagator/device/update_smalls.cuh"
 
-__global__ void CopyStartupStateKernel(double* positions, double* velocities,
-    double* positionMatrix, double* velocityMatrix, int stepNum, uint numSatellites)
+__global__ void CopyStartupStateKernel(GpopArrayDevHandle<GpopVector> positions,
+    GpopArrayDevHandle<GpopVector> velocities,
+    GpopArrayDevHandle<GpopMatrix3x9> positionMatrix,
+    GpopArrayDevHandle<GpopMatrix3x9> velocityMatrix, int stepNum,
+    uint numSatellites)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= numSatellites) {
@@ -28,13 +32,14 @@ __global__ void CopyStartupStateKernel(double* positions, double* velocities,
     }
 
     for (int i = 0; i < 3; i++) {
-        positions[idx * 3 + i] = positionMatrix[idx * 9 * 3 + stepNum * 3 + i];
-        velocities[idx * 3 + i] = velocityMatrix[idx * 9 * 3 + stepNum * 3 + i];
+        positions[idx](i) = positionMatrix[idx](i, stepNum);
+        velocities[idx](i) = velocityMatrix[idx](i, stepNum);
     }
 }
 
-__global__ void UpdateSmallSKernel(
-    double* smallS, double* accelerationMatrix, double* prevSmallS, uint numSatellites)
+__global__ void UpdateSmallSKernel(GpopArrayDevHandle<GpopVector> smallS,
+    GpopArrayDevHandle<GpopMatrix3x9> accelerationMatrix,
+    GpopArrayDevHandle<GpopVector> prevSmallS, uint numSatellites)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= numSatellites) {
@@ -42,16 +47,17 @@ __global__ void UpdateSmallSKernel(
     }
 #pragma unroll
     for (int i = 0; i < 3; ++i) {
-        smallS[idx * 3 + i] = prevSmallS[idx * 3 + i]
-            + (accelerationMatrix[idx * 3 * 9 + 3 * 8 + i]
-                  + accelerationMatrix[idx * 3 * 9 + 3 * 7 + i])
-                / 2;
+        smallS[idx](i) = prevSmallS[idx](i)
+            + (accelerationMatrix[idx](i, 8) + accelerationMatrix[idx](i, 7)) / 2;
     }
 }
 
-__global__ void FinalizeCorrectionKernel(double* positions, double* velocities,
-    double* accelerationMatrix, double* smallS, double* bigS, double* a, double* b, double timeStep,
-    uint numSatellites)
+__global__ void FinalizeCorrectionKernel(GpopArrayDevHandle<GpopVector> positions,
+    GpopArrayDevHandle<GpopVector> velocities,
+    GpopArrayDevHandle<GpopMatrix3x9> accelerationMatrix,
+    GpopArrayDevHandle<GpopVector> smallS, GpopArrayDevHandle<GpopVector> bigS,
+    GpopArrayDevHandle<GpopMatrix10x9> a,
+    GpopArrayDevHandle<GpopMatrix10x9> b, double timeStep, uint numSatellites)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= numSatellites)
@@ -59,17 +65,15 @@ __global__ void FinalizeCorrectionKernel(double* positions, double* velocities,
 
 #pragma unroll
     for (int i = 0; i < 3; ++i) {
-        velocities[idx * 3 + i] = timeStep
-            * (velocities[idx * 3 + i] + accelerationMatrix[idx * 3 * 9 + 3 * 8 + i] * b[8 * 10 + 8]
-                + smallS[idx * 3 + i]);
-        positions[idx * 3 + i] = timeStep * timeStep
-            * (positions[idx * 3 + i] + accelerationMatrix[idx * 3 * 9 + 3 * 8 + i] * a[8 * 10 + 8]
-                + bigS[idx * 3 + i]);
+        velocities[idx](i) = timeStep
+            * (velocities[idx](i) + accelerationMatrix[idx](i, 8) * b[0](8, 8) + smallS[idx](i));
+        positions[idx](i) = timeStep * timeStep
+            * (positions[idx](i) + accelerationMatrix[idx](i, 8) * a[0](8, 8) + bigS[idx](i));
     }
 }
 
-__global__ void MoveColumnToVectorKernel(
-    double* matrix, double* vector, int columnIndex, uint numSatellites)
+__global__ void MoveColumnToVectorKernel(GpopArrayDevHandle<GpopMatrix3x9> matrix,
+    GpopArrayDevHandle<GpopVector> vector, int columnIndex, uint numSatellites)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= numSatellites) {
@@ -77,6 +81,6 @@ __global__ void MoveColumnToVectorKernel(
     }
 #pragma unroll
     for (int i = 0; i < 3; ++i) {
-        vector[3 * idx + i] = matrix[3 * 9 * idx + columnIndex * 3 + i];
+        vector[idx](i) = matrix[idx](i, columnIndex);
     }
 }

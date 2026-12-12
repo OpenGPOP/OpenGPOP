@@ -36,14 +36,14 @@ std::vector<double> RunStartup(accelerationFunction accelFun, double stepSize, i
 {
     int numSatellites = 1;
 
-    double* devPosition;
-    double* devVelocity;
+    GpopArrayDev<GpopVector> devPosition;
+    GpopArrayDev<GpopVector> devVelocity;
 
-    gpuErrchk(cudaMalloc((void**)&devPosition, numSatellites * 3 * sizeof(double)));
-    gpuErrchk(cudaMalloc((void**)&devVelocity, numSatellites * 3 * sizeof(double)));
+    devPosition.alloc(numSatellites);
+    devVelocity.alloc(numSatellites);
 
-    cudaMemcpy(devPosition, epochPosition, 3 * sizeof(double), cudaMemcpyHostToDevice);
-    cudaMemcpy(devVelocity, epochVelocity, 3 * sizeof(double), cudaMemcpyHostToDevice);
+    devPosition.copyIn(epochPosition, 1);
+    devVelocity.copyIn(epochVelocity, 1);
 
     MockForceModel forceModel(numSatellites, stepSize, accelFun);
     cublasHandle_t cublas;
@@ -51,27 +51,13 @@ std::vector<double> RunStartup(accelerationFunction accelFun, double stepSize, i
 
     GpuStartup startup(
         devPosition, devVelocity, numSatellites, &cublas, stepSize, forceModel, 10, numCorrections);
-    auto startupData = startup.Startup();
+    FullStartupData startupData;
+    startup.Startup(startupData);
 
-    double calculatedPosition[9 * 3];
-
-    cudaMemcpy(calculatedPosition, startupData.devPositionMatrix, 9 * 3 * sizeof(double),
-        cudaMemcpyDeviceToHost);
-
-    cudaFree(devPosition);
-    cudaFree(devVelocity);
-    cudaFree(startupData.devPositionMatrix);
-    cudaFree(startupData.devA);
-    cudaFree(startupData.devB);
-    cudaFree(startupData.devBigS);
-    cudaFree(startupData.devSmallS);
-    cudaFree(startupData.devVelocityMatrix);
-    cudaFree(startupData.devAccelerationMatrix);
-    cublasDestroy(cublas);
     std::vector<double> positions(9 * 3);
-    for (size_t i = 0; i < positions.size(); i++) {
-        positions[i] = calculatedPosition[i];
-    }
+    startupData.devPositionMatrix.copyOut(positions.data(), 1);
+
+    cublasDestroy(cublas);
     return positions;
 }
 
@@ -146,54 +132,39 @@ TEST_F(StartupTest, StartupCorrect_S0)
     double hostPositionMatrix[3 * 9]
         = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8 };
 
-    double* devPositionMatrix;
-    double* devVelocityMatrix;
-    double* devAccelerationMatrix;
-    double* devTempX;
-    double* devTempV;
+    FullStartupData data;
+    GpopArrayDev<GpopVector> devTempX;
+    GpopArrayDev<GpopVector> devTempV;
 
-    gpuErrchk(cudaMalloc(&devPositionMatrix, 9 * 3 * sizeof(double)));
-    gpuErrchk(cudaMalloc(&devVelocityMatrix, 9 * 3 * sizeof(double)));
-    gpuErrchk(cudaMalloc(&devAccelerationMatrix, 9 * 3 * sizeof(double)));
-    gpuErrchk(cudaMalloc(&devTempX, 3 * sizeof(double)));
-    gpuErrchk(cudaMalloc(&devTempV, 3 * sizeof(double)));
-    cudaMemcpy(
-        devPositionMatrix, hostPositionMatrix, 9 * 3 * sizeof(double), cudaMemcpyHostToDevice);
-    cudaMemcpy(
-        devVelocityMatrix, hostPositionMatrix, 9 * 3 * sizeof(double), cudaMemcpyHostToDevice);
+    data.devPositionMatrix.alloc(1);
+    data.devVelocityMatrix.alloc(1);
+    data.devAccelerationMatrix.alloc(1);
+    devTempX.alloc(1);
+    devTempV.alloc(1);
+    data.devPositionMatrix.copyIn(hostPositionMatrix, 1);
+    data.devVelocityMatrix.copyIn(hostPositionMatrix, 1);
     cublasHandle_t cublas;
     cublasCreate(&cublas);
     ExponentialAccel accel;
     MockForceModel forceModel(1, stepSize, accel);
     forceModel.InitializePropagation(4, 4);
-    StartupCorrector startup(&cublas, stepSize, forceModel, 1, devPositionMatrix, devVelocityMatrix,
-        devAccelerationMatrix, devTempX, devTempV);
+    StartupCorrector startup(&cublas, stepSize, forceModel, 1, data, devTempX, devTempV);
     startup.CalculateS0();
-    auto data = startup.getData();
-    double hostSmallSMatrix[9 * 3];
-    double hostBigSMatrix[9 * 3];
 
-    cudaMemcpy(hostBigSMatrix, data.devBigS, 9 * 3 * sizeof(double), cudaMemcpyDeviceToHost);
-    cudaMemcpy(hostSmallSMatrix, data.devSmallS, 9 * 3 * sizeof(double), cudaMemcpyDeviceToHost);
+    GpopMatrix3x9 hostBigS;
+    GpopMatrix3x9 hostSmallS;
+    data.devBigS.copyOut(&hostBigS, 1);
+    data.devSmallS.copyOut(&hostSmallS, 1);
     double expectedSmallS0 = 2.075075590567601; // manual calculation
-    EXPECT_DOUBLE_EQ(hostSmallSMatrix[3 * 4 + 0], expectedSmallS0);
-    EXPECT_DOUBLE_EQ(hostSmallSMatrix[3 * 4 + 1], expectedSmallS0);
-    EXPECT_DOUBLE_EQ(hostSmallSMatrix[3 * 4 + 2], expectedSmallS0);
+    EXPECT_DOUBLE_EQ(hostSmallS(0, 4), expectedSmallS0);
+    EXPECT_DOUBLE_EQ(hostSmallS(1, 4), expectedSmallS0);
+    EXPECT_DOUBLE_EQ(hostSmallS(2, 4), expectedSmallS0);
 
     double expectedBigS0 = 0.924524968616072;
-    EXPECT_FLOAT_EQ(hostBigSMatrix[3 * 4 + 0], expectedBigS0); // double doesn't pass idk why
-    EXPECT_FLOAT_EQ(hostBigSMatrix[3 * 4 + 1], expectedBigS0);
-    EXPECT_FLOAT_EQ(hostBigSMatrix[3 * 4 + 2], expectedBigS0);
+    EXPECT_FLOAT_EQ(hostBigS(0, 4), expectedBigS0); // double doesn't pass idk why
+    EXPECT_FLOAT_EQ(hostBigS(1, 4), expectedBigS0);
+    EXPECT_FLOAT_EQ(hostBigS(2, 4), expectedBigS0);
 
-    cudaFree(devPositionMatrix);
-    cudaFree(devVelocityMatrix);
-    cudaFree(data.devA);
-    cudaFree(data.devB);
-    cudaFree(data.devBigS);
-    cudaFree(data.devSmallS);
-    cudaFree(data.devAccelerationMatrix);
-    cudaFree(devTempX);
-    cudaFree(devTempV);
     cublasDestroy(cublas);
 }
 
@@ -205,63 +176,48 @@ TEST_F(StartupTest, StartupCorrector_s)
     double hostPositionMatrix[3 * 9]
         = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8 };
 
-    double* devPositionMatrix;
-    double* devVelocityMatrix;
-    double* devAccelerationMatrix;
-    double* devTempX;
-    double* devTempV;
+    FullStartupData data;
+    GpopArrayDev<GpopVector> devTempX;
+    GpopArrayDev<GpopVector> devTempV;
 
-    gpuErrchk(cudaMalloc(&devPositionMatrix, 9 * 3 * sizeof(double)));
-    gpuErrchk(cudaMalloc(&devVelocityMatrix, 9 * 3 * sizeof(double)));
-    gpuErrchk(cudaMalloc(&devAccelerationMatrix, 9 * 3 * sizeof(double)));
-    gpuErrchk(cudaMalloc(&devTempX, 3 * sizeof(double)));
-    gpuErrchk(cudaMalloc(&devTempV, 3 * sizeof(double)));
-    cudaMemcpy(
-        devPositionMatrix, hostPositionMatrix, 9 * 3 * sizeof(double), cudaMemcpyHostToDevice);
-    cudaMemcpy(
-        devVelocityMatrix, hostVelocityMatrix, 9 * 3 * sizeof(double), cudaMemcpyHostToDevice);
+    data.devPositionMatrix.alloc(1);
+    data.devVelocityMatrix.alloc(1);
+    data.devAccelerationMatrix.alloc(1);
+    devTempX.alloc(1);
+    devTempV.alloc(1);
+    data.devPositionMatrix.copyIn(hostPositionMatrix, 1);
+    data.devVelocityMatrix.copyIn(hostVelocityMatrix, 1);
     cublasHandle_t cublas;
     cublasCreate(&cublas);
     ExponentialAccel accel;
     MockForceModel forceModel(1, stepSize, accel);
     forceModel.InitializePropagation(4, 4);
-    StartupCorrector startup(&cublas, stepSize, forceModel, 1, devPositionMatrix, devVelocityMatrix,
-        devAccelerationMatrix, devTempX, devTempV);
+    StartupCorrector startup(&cublas, stepSize, forceModel, 1, data, devTempX, devTempV);
     startup.Correct();
-    auto data = startup.getData();
-    double hostSmallSMatrix[9 * 3];
-    double hostBigSMatrix[9 * 3];
 
-    cudaMemcpy(hostBigSMatrix, data.devBigS, 9 * 3 * sizeof(double), cudaMemcpyDeviceToHost);
-    cudaMemcpy(hostSmallSMatrix, data.devSmallS, 9 * 3 * sizeof(double), cudaMemcpyDeviceToHost);
+    GpopMatrix3x9 hostBigS;
+    GpopMatrix3x9 hostSmallS;
+    data.devBigS.copyOut(&hostBigS, 1);
+    data.devSmallS.copyOut(&hostSmallS, 1);
     double expectedSmallS[9] = { -1.954319917555107e3, -0.262126527287875e3, -0.033113055524935e3,
         -0.002119452458898e3, 0.002075075590568e3, 0.002642743232186e3, 0.002719568693249e3,
         0.002729965888781e3, 0.002731372996184e3 };
 
     for (int i = 0; i < 9; i++) {
-        EXPECT_FLOAT_EQ(hostSmallSMatrix[i * 3 + 0], expectedSmallS[i]);
-        EXPECT_FLOAT_EQ(hostSmallSMatrix[i * 3 + 1], expectedSmallS[i]);
-        EXPECT_FLOAT_EQ(hostSmallSMatrix[i * 3 + 2], expectedSmallS[i]);
+        EXPECT_FLOAT_EQ(hostSmallS(0, i), expectedSmallS[i]);
+        EXPECT_FLOAT_EQ(hostSmallS(1, i), expectedSmallS[i]);
+        EXPECT_FLOAT_EQ(hostSmallS(2, i), expectedSmallS[i]);
     }
 
     double expectedBigS[9] = { 5.294164844621613e2, 0.655755604279188e2, 0.051634298864115e2,
         -0.006505506219515e2, 0.009245249686161e2, 0.034996005591837e2, 0.062100114329879e2,
         0.089387379456808e2, 0.116699432105504e2 };
     for (int i = 0; i < 9; i++) {
-        EXPECT_FLOAT_EQ(hostBigSMatrix[i * 3 + 0], expectedBigS[i]);
-        EXPECT_FLOAT_EQ(hostBigSMatrix[i * 3 + 1], expectedBigS[i]);
-        EXPECT_FLOAT_EQ(hostBigSMatrix[i * 3 + 2], expectedBigS[i]);
+        EXPECT_FLOAT_EQ(hostBigS(0, i), expectedBigS[i]);
+        EXPECT_FLOAT_EQ(hostBigS(1, i), expectedBigS[i]);
+        EXPECT_FLOAT_EQ(hostBigS(2, i), expectedBigS[i]);
     }
 
-    cudaFree(devPositionMatrix);
-    cudaFree(devVelocityMatrix);
-    cudaFree(data.devA);
-    cudaFree(data.devB);
-    cudaFree(data.devBigS);
-    cudaFree(data.devSmallS);
-    cudaFree(data.devAccelerationMatrix);
-    cudaFree(devTempX);
-    cudaFree(devTempV);
     cublasDestroy(cublas);
 }
 
@@ -288,22 +244,18 @@ TEST_F(StartupTest, StartupCorrector_calculateAcceleration)
     double hostPositionMatrix[3 * 9] = { -15, -15, -15, -8, -8, -8, -3, -3, -3, 0, 0, 0, 1, 1, 1, 0,
         0, 0, 3, 3, 3, 8, 8, 8, 15, 15, 15 };
 
-    double* devPositionMatrix;
-    double* devVelocityMatrix;
-    double* devAccelerationMatrix;
-    double* devTempX;
-    double* devTempV;
+    FullStartupData data;
+    GpopArrayDev<GpopVector> devTempX;
+    GpopArrayDev<GpopVector> devTempV;
 
-    gpuErrchk(cudaMalloc(&devPositionMatrix, 9 * 3 * sizeof(double)));
-    gpuErrchk(cudaMalloc(&devVelocityMatrix, 9 * 3 * sizeof(double)));
-    gpuErrchk(cudaMalloc(&devAccelerationMatrix, 9 * 3 * sizeof(double)));
-    gpuErrchk(cudaMalloc(&devTempX, 3 * sizeof(double)));
-    gpuErrchk(cudaMalloc(&devTempV, 3 * sizeof(double)));
+    data.devPositionMatrix.alloc(1);
+    data.devVelocityMatrix.alloc(1);
+    data.devAccelerationMatrix.alloc(1);
+    devTempX.alloc(1);
+    devTempV.alloc(1);
 
-    cudaMemcpy(
-        devPositionMatrix, hostPositionMatrix, 9 * 3 * sizeof(double), cudaMemcpyHostToDevice);
-    cudaMemcpy(
-        devVelocityMatrix, hostVelocityMatrix, 9 * 3 * sizeof(double), cudaMemcpyHostToDevice);
+    data.devPositionMatrix.copyIn(hostPositionMatrix, 1);
+    data.devVelocityMatrix.copyIn(hostVelocityMatrix, 1);
 
     cublasHandle_t cublas;
     cublasCreate(&cublas);
@@ -312,31 +264,18 @@ TEST_F(StartupTest, StartupCorrector_calculateAcceleration)
     MockForceModel forceModel(1, stepSize, accel);
     forceModel.InitializePropagation(4, 4);
 
-    StartupCorrector startup(&cublas, stepSize, forceModel, 1, devPositionMatrix, devVelocityMatrix,
-        devAccelerationMatrix, devTempX, devTempV);
+    StartupCorrector startup(&cublas, stepSize, forceModel, 1, data, devTempX, devTempV);
 
     startup.CalculateAccelerationMatrix(true);
-
-    auto data = startup.getData();
-    double hostAccelerationMatrix[9 * 3];
     double expectedAccelerationMatrix[9 * 3] = { 14, 14, 14, 4, 4, 4, -2, -2, -2, -4, -4, -4, -2,
         -2, -2, 4, 4, 4, 2, 2, 2, -4, -4, -4, -14, -14, -14 };
 
-    cudaMemcpy(hostAccelerationMatrix, data.devAccelerationMatrix, 9 * 3 * sizeof(double),
-        cudaMemcpyDeviceToHost);
+    GpopMatrix3x9 hostAccelerationMatrix;
+    data.devAccelerationMatrix.copyOut(&hostAccelerationMatrix, 1);
 
     for (int i = 0; i < 9 * 3; i++) {
-        EXPECT_DOUBLE_EQ(hostAccelerationMatrix[i], expectedAccelerationMatrix[i]);
+        EXPECT_DOUBLE_EQ(hostAccelerationMatrix.data[i], expectedAccelerationMatrix[i]);
     }
 
-    cudaFree(devPositionMatrix);
-    cudaFree(devVelocityMatrix);
-    cudaFree(data.devA);
-    cudaFree(data.devB);
-    cudaFree(data.devBigS);
-    cudaFree(data.devSmallS);
-    cudaFree(data.devAccelerationMatrix);
-    cudaFree(devTempX);
-    cudaFree(devTempV);
     cublasDestroy(cublas);
 }

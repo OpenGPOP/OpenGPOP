@@ -19,9 +19,9 @@
 #include "force_model/time_points/itime_points.cuh"
 #include "force_model/types.cuh"
 
-__global__ void TimePointParamsKernel(TimePointDatasets* datasets,
+__global__ void TimePointParamsKernel(TimePointDatasets<GpopArrayDev>* datasets,
     TimePointTempParameters* tempParams, TimeData startTime, double stepSize, int arrayLength,
-    bool useMidpoints, int beforeEpoch, TimePointParameters tpp);
+    bool useMidpoints, int beforeEpoch, GpopArrayDevHandle<double> mjd);
 
 // This class is responsible for calculating and providing simulation
 // parameters that depend only on time
@@ -35,16 +35,10 @@ public:
         , _dsFiles(dsFiles)
     {
     }
-    ~FMTimePoints()
-    {
-        FreeDatasets();
-        FreeParameters();
-        FreeTempParameters();
-    }
 
     virtual void Initialize() override;
     virtual void CalculateParameters(int arrayLength, bool useMidpoints, int beforeEpoch) override;
-    virtual TimePointParameters GetParametersDev(int stepNum) override;
+    virtual TimePointParametersSlice GetParametersDev(int stepNum) override;
     virtual TimeData GetStartTime() override;
 
 private:
@@ -53,20 +47,8 @@ private:
     TimeData _startTime;
     DatasetFilePaths& _dsFiles;
 
-    TimePointDatasets _datasets;
-    TimePointDatasets* _devDatasets = nullptr;
-    void FreeDatasets();
+    GpopStruct<TimePointDatasets<GpopArrayDev>> _datasets;
+    GpopStruct<TimePointParameters> _timePointParams;
 
-    TimePointParameters _timePointParameters;
-    TimePointParameters* _devTimePointParameters = nullptr;
-    void AllocateParameters(int arrayLength);
-    void FreeParameters();
-
-    TimePointTempParameters _tempInitParameters;
-    TimePointTempParameters* _devTempInitParameters = nullptr;
-    void AllocateTempParameters(int arrayLength);
-    void FreeTempParameters();
-
-    void MultiplyMatrices(int arrayLength, double* A, double* B, double* out);
-    void ComputeITRStoGCRS(int arrayLength);
+    void ComputeITRStoGCRS(TimePointTempParameters& tempParams);
 };

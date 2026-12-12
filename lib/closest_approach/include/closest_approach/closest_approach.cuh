@@ -20,18 +20,23 @@
 #include "closest_approach/utility/partition_parameters.cuh"
 #include "cublas_v2.h"
 #include "force_model/iforce_model.cuh"
-#include "types/Parameters.hpp"
+#include "types/arrays.hpp"
+#include "types/math.hpp"
+#include "types/exec_params.hpp"
 #include <cassert>
 #include <cstdlib>
 #include <cuda_runtime.h>
 #include <vector>
 
-__global__ void UpdateClosestApproachKernel(PartitionParameters partitionParams, double* pos,
-    double* vel, double* acc, double* lastPos, double* lastVel, double* lastAcc,
-    ApproachParameters ap, unsigned stepNum);
+__global__ void UpdateClosestApproachKernel(PartitionParameters<GpopArrayDev>* partitionParams,
+    GpopArrayDevHandle<GpopVector> pos, GpopArrayDevHandle<GpopVector> vel,
+    GpopArrayDevHandle<GpopVector> acc, GpopArrayDevHandle<GpopVector> lastPos,
+    GpopArrayDevHandle<GpopVector> lastVel, GpopArrayDevHandle<GpopVector> lastAcc,
+    ApproachParameters* ap, unsigned stepNum);
 
-__global__ void CalculateClosestApproachesKernel(PartitionParameters partParams,
-    ApproachParameters appParams, double stepSize, unsigned totalSteps, double* closestTimes);
+__global__ void CalculateClosestApproachesKernel(PartitionParameters<GpopArrayDev>* partitionParams,
+    ApproachParameters* appParams, double stepSize, unsigned totalSteps,
+    GpopArrayDevHandle<double> closestTimes);
 
 class ClosestApproach {
 public:
@@ -44,7 +49,6 @@ public:
     {
         assert(stepSize > 0);
     }
-    ~ClosestApproach();
 
     // Initializes simulation parameters and allocates memory on the device. The positions and
     // velocities vectors must be of the same size. The setIndices vector must be of size equal to
@@ -72,17 +76,16 @@ private:
     double _lastNumSteps = 0;
 
     unsigned _numEntities = 0;
-    double* _devPositions;
-    double* _devVelocities;
-    double* _devAccelerations;
+    GpopArrayDev<GpopVector> _positions;
+    GpopArrayDev<GpopVector> _velocities;
+    GpopArrayDev<GpopVector> _accelerations;
 
-    double* _devLastPositions;
-    double* _devLastVelocities;
-    double* _devLastAccelerations;
+    GpopArrayDev<GpopVector> _lastPositions;
+    GpopArrayDev<GpopVector> _lastVelocities;
+    GpopArrayDev<GpopVector> _lastAccelerations;
 
     IForceModel& _forceModel;
 
-    PartitionParameters _hostPartitionParams;
-    PartitionParameters _devPartitionParams;
-    ApproachParameters _devApproachParams;
+    GpopStruct<PartitionParameters<GpopArrayDev>> _partitionParams;
+    GpopStruct<ApproachParameters> _approachParams;
 };

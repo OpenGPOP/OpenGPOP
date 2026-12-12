@@ -20,7 +20,7 @@
 #include "force_model/acceleration/iacceleration_source.cuh"
 #include "force_model/time_points/itime_points.cuh"
 #include "force_model/types.cuh"
-#include "types/Parameters.hpp"
+#include "types/exec_params.hpp"
 #include <string>
 
 // Computes xi(n,m), eta(n,m), and zeta(n,m) tables of auxiliary coefficients (eq. 7-10, 7-19)
@@ -33,11 +33,13 @@ __global__ void PopulatePbarDiagonalKernel(GravityDataset* dataset, int numEntit
 
 // Computes the table of normalized derived Legendre polynomials (Pbar)
 // Run with numEntities * N threads.
-__global__ void ComputePbarKernel(GravityDataset* dataset, double* positions, int numEntities);
+__global__ void ComputePbarKernel(
+    GravityDataset* dataset, GpopArrayDevHandle<GpopVector> positions, int numEntities);
 
 // Computes the Cm_bar and Sm_bar tables
 // Run with numEntities threads.
-__global__ void ComputeCmSmKernel(GravityDataset* dataset, double* positions, int numEntities);
+__global__ void ComputeCmSmKernel(
+    GravityDataset* dataset, GpopArrayDevHandle<GpopVector> positions, int numEntities);
 
 // Prepares summation elements for Gn, Hn, Jn, and Kn (eq. 4-11)
 // Run with numEntities * TRIANGULAR_SIZE(N) threads.
@@ -45,12 +47,14 @@ __global__ void PrepareMSumKernel(GravityDataset* dataset, int numEntities, doub
 
 // Prepares summation elements for G, H, J, and K (eq. 4-12)
 // Run with numEntities threads.
-__global__ void PrepareNSumKernel(GravityDataset* dataset, double* positions, int numEntities);
+__global__ void PrepareNSumKernel(
+    GravityDataset* dataset, GpopArrayDevHandle<GpopVector> positions, int numEntities);
 
 // Calculates accelerations of the entities
 // Run with numEntities threads.
-__global__ void CalculateAcceleration(
-    GravityDataset* dataset, double* positions, int numEntities, double* outAccelerations);
+__global__ void CalculateAcceleration(GravityDataset* dataset,
+    GpopArrayDevHandle<GpopVector> positions, int numEntities,
+    GpopArrayDevHandle<GpopVector> outAccelerations);
 
 // Harmonic gravity acceleration
 //
@@ -68,11 +72,11 @@ public:
         , _dsFiles(dsFiles)
     {
     }
-    ~GravitySource() { FreeDataset(); }
 
     virtual void Initialize() override;
-    virtual void ComputeAcceleration(
-        double* devPosition, double* devVelocity, int stepNum, double* out, int outStride) override;
+    virtual void ComputeAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
+        GpopArrayDevHandle<GpopVector> devVelocity, int stepNum, GpopArrayDevHandle<GpopVector> out,
+        int outStride) override;
 
 private:
     cublasHandle_t* _handle;
@@ -80,12 +84,10 @@ private:
     IFMTimePoints* _time_points;
     DatasetFilePaths& _dsFiles;
 
-    GravityDataset _dataset;
-    GravityDataset* _devDataset = nullptr;
-    void FreeDataset();
+    GpopStruct<GravityDataset> _dataset;
 
-    double* _devPositionInITRS = nullptr;
-    double* _devAccelerationInITRS = nullptr;
+    GpopArrayDev<GpopVector> _positionInITRS;
+    GpopArrayDev<GpopVector> _accelerationInITRS;
 
     void SumM(double* devMjd);
     void SumN();

@@ -21,4 +21,5 @@ target_link_libraries(${NAME}
     CUDA::cublas
     CUDA::curand
     gpu_utils
+    types
 )

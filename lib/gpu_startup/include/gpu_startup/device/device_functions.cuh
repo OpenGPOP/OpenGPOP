@@ -16,7 +16,14 @@
 
 #pragma once
 
-__global__ void MoveStateToMatrixKernel(double* temp_x, double* temp_v, double* positionMatrix,
-    double* velocityMatrix, int columnIndex, uint numSatellites);
+#include "types/arrays.hpp"
+#include "types/math.hpp"
 
-__global__ void CopyTempToKKernel(double* temp, double* k, int columnIndex, uint numSatellites);
+__global__ void MoveStateToMatrixKernel(GpopArrayDevHandle<GpopVector> temp_x,
+    GpopArrayDevHandle<GpopVector> temp_v,
+    GpopArrayDevHandle<GpopMatrix3x9> positionMatrix,
+    GpopArrayDevHandle<GpopMatrix3x9> velocityMatrix, int columnIndex,
+    uint numSatellites);
+
+__global__ void CopyTempToKKernel(GpopArrayDevHandle<GpopVector> temp,
+    GpopArrayDevHandle<GpopMatrix3x10> k, int columnIndex, uint numSatellites);

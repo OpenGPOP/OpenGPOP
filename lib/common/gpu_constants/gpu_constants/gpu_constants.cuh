@@ -17,6 +17,8 @@
 #ifndef GPU_CONSTANTS_GPU_CONSTANTS_CUH
 #define GPU_CONSTANTS_GPU_CONSTANTS_CUH
 #include "gpu_utils/gpu_utils.cuh"
+#include "types/arrays.hpp"
+#include "types/math.hpp"
 
 namespace gpu_constants {
 const double RK8b[10] { 41.0 / 840.0, 0 / 840.0, 0 / 840.0, 27.0 / 840.0, 272.0 / 840.0,
@@ -96,21 +98,21 @@ const double SummedAdamsCoefficients[10][9] {
         167287.0 / 4536.0, -135352319.0 / 3628800.0, 10219841.0 / 403200.0, -40987771.0 / 3628800.0,
         3288521.0 / 1036800.0 }
 };
-inline void createCoefficients(double** devA, double** devB)
+inline void createCoefficients(GpopArrayDev<GpopMatrix10x9>& A,
+    GpopArrayDev<GpopMatrix10x9>& B)
 {
-    gpuErrchk(cudaMalloc((void**)devA, 10 * 9 * sizeof(double)));
-    gpuErrchk(cudaMalloc((void**)devB, 10 * 9 * sizeof(double)));
-
-    double aLinear[10 * 9];
-    double bLinear[10 * 9];
+    GpopMatrix10x9 hostA;
+    GpopMatrix10x9 hostB;
     for (int i = 0; i < 9; i++) {
         for (int j = 0; j < 10; j++) {
-            aLinear[i * 10 + j] = GaussJacksonCoefficients[j][i];
-            bLinear[i * 10 + j] = SummedAdamsCoefficients[j][i];
+            hostA(j, i) = GaussJacksonCoefficients[j][i];
+            hostB(j, i) = SummedAdamsCoefficients[j][i];
         }
     }
-    cublasErrchk(cublasSetMatrix(9, 10, sizeof(double), aLinear, 9, *devA, 9));
-    cublasErrchk(cublasSetMatrix(9, 10, sizeof(double), bLinear, 9, *devB, 9));
+    A.alloc(1);
+    B.alloc(1);
+    A.copyIn(&hostA, 1);
+    B.copyIn(&hostB, 1);
 }
 
 }

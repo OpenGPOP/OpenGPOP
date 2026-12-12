@@ -20,7 +20,7 @@ add_custom_target(${NAME}.memcheck
 target_compile_options(${NAME} PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:
         -Xcompiler -Werror
         -Xcompiler -Wall
-        -rdynamic -G
+        -rdynamic
         -Xcompiler -Wextra
         >)
 

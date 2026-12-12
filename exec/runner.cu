@@ -22,16 +22,11 @@ PropagationOutput propagate(const PropagationInput& input, const DatasetFilePath
     cublasErrchk(cublasCreate(&handle));
     ForceModel forceModel(&handle, input.positions.size(), stepSize, &parameters);
 
-    double* devPosition;
-    double* devVelocity;
+    GpopArrayDev<GpopVector> devPosition(input.positions.size());
+    GpopArrayDev<GpopVector> devVelocity(input.velocities.size());
 
-    cudaMallocManaged(&devPosition, input.positions.size() * 3 * sizeof(double));
-    cudaMallocManaged(&devVelocity, input.velocities.size() * 3 * sizeof(double));
-
-    cudaMemcpy(devPosition, input.positions.data(), input.positions.size() * 3 * sizeof(double),
-        cudaMemcpyHostToDevice);
-    cudaMemcpy(devVelocity, input.velocities.data(), input.velocities.size() * 3 * sizeof(double),
-        cudaMemcpyHostToDevice);
+    devPosition.copyIn(input.positions.data());
+    devVelocity.copyIn(input.velocities.data());
 
     GpuPropagator propagator(devPosition, devVelocity, input.positions.size(), &handle, stepSize,
         &parameters, forceModel, totalSteps, 7);
@@ -59,12 +54,10 @@ PropagationOutput propagate(const PropagationInput& input, const DatasetFilePath
 
     std::vector<std::array<double, 3>> positionsEnd(input.positions.size());
     std::vector<std::array<double, 3>> velocitiesEnd(input.positions.size());
-    propagator.CopyStateToHost(reinterpret_cast<double*>(positionsEnd.data()),
-        reinterpret_cast<double*>(velocitiesEnd.data()));
+    propagator.CopyStateToHost(reinterpret_cast<GpopVector*>(positionsEnd.data()),
+        reinterpret_cast<GpopVector*>(velocitiesEnd.data()));
 
     cublasDestroy(handle);
-    cudaFree(devPosition);
-    cudaFree(devVelocity);
 
     return { input.propagationStart, input.propagationSeconds, input.positions, input.velocities,
         positionsEnd, velocitiesEnd, elapsed };

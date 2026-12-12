@@ -20,7 +20,9 @@
 #include "gpu_integrator/prediction.cuh"
 #include "gpu_startup/gpu_startup.cuh"
 #include "gpu_utils/gpu_utils.cuh"
-#include "types/Parameters.hpp"
+#include "types/arrays.hpp"
+#include "types/math.hpp"
+#include "types/exec_params.hpp"
 #include <cublas_v2.h>
 
 class GpuPropagator {
@@ -29,31 +31,31 @@ private:
     Predictor _predictor;
     FullStartupData _startupData;
     uint _numSatellites;
-    double* _positions;
-    double* _velocities;
-    double* _smallS = nullptr;
-    double* _prevSmallS = nullptr;
-    double* _bigS = nullptr;
+    GpopArrayDevHandle<GpopVector> _positions;
+    GpopArrayDevHandle<GpopVector> _velocities;
+    GpopArrayDev<GpopVector> _smallS;
+    GpopArrayDev<GpopVector> _prevSmallS;
+    GpopArrayDev<GpopVector> _bigS;
     uint _stepNumber = 1;
     double _timeStep;
     IForceModel& _forceModel;
     FullPerturbationParameters* _forceModelParams;
     cublasHandle_t* _cublasHandle;
     int _numCorrections;
-    double* _tempSum1;
-    double* _tempSum2;
+    GpopArrayDev<GpopVector> _tempSum1;
+    GpopArrayDev<GpopVector> _tempSum2;
     int _maxSteps;
 
     void Correct();
 
 public:
-    GpuPropagator(double* epochPositions, double* epochVelocities, uint numSatellites,
+    GpuPropagator(GpopArrayDevHandle<GpopVector> epochPositions,
+        GpopArrayDevHandle<GpopVector> epochVelocities, uint numSatellites,
         cublasHandle_t* cublasHandle, double timeStep, FullPerturbationParameters* params,
         IForceModel& forceModel, int maxSteps, int numCorrections = 7);
 
-    void Step(double* hostPositions = nullptr, double* hostVelocities = nullptr,
-        double* devAccelerationVector = nullptr);
-    void CopyStateToHost(double* hostPositions, double* hostVelocities) const;
-    void FreeAllMemory();
-    ~GpuPropagator();
+    void Step(GpopVector* hostPositions = nullptr, GpopVector* hostVelocities = nullptr,
+        GpopArrayDevHandle<GpopVector> devAccelerationVector = { });
+    void CopyStateToHost(GpopVector* hostPositions, GpopVector* hostVelocities) const;
+    ~GpuPropagator() = default;
 };

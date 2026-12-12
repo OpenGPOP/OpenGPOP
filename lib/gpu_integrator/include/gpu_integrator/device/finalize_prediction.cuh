@@ -16,6 +16,11 @@
 
 #pragma once
 
+#include "types/arrays.hpp"
+#include "types/math.hpp"
 #include <cuda_runtime.h>
-__global__ void FinalizePredictionKernel(double* positions, double* velocities,
-    double* accelerationMatrix, double* smallS, double* bigS, uint numSatellites, double timeStep);
+__global__ void FinalizePredictionKernel(GpopArrayDevHandle<GpopVector> positions,
+    GpopArrayDevHandle<GpopVector> velocities,
+    GpopArrayDevHandle<GpopMatrix3x9> accelerationMatrix,
+    GpopArrayDevHandle<GpopVector> smallS, GpopArrayDevHandle<GpopVector> bigS, uint numSatellites,
+    double timeStep);
