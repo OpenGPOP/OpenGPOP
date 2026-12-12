@@ -16,7 +16,8 @@
 
 #pragma once
 
-#include "types/Memory.hpp"
+#include "types/arrays.hpp"
+#include "types/math.hpp"
 
 __global__ void MoveStateToMatrixKernel(GpopArrayDevHandle<GpopVector> temp_x,
     GpopArrayDevHandle<GpopVector> temp_v,

@@ -15,7 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
-#include "types/Memory.hpp"
+#include "types/arrays.hpp"
+#include "types/math.hpp"
 #include <cuda_runtime.h>
 
 __global__ void MoveStateToTempKernel(GpopArrayDevHandle<GpopVector> tempX,

@@ -16,7 +16,8 @@
 
 #pragma once
 
-#include "types/Memory.hpp"
+#include "types/arrays.hpp"
+#include "types/math.hpp"
 #include <cuda_runtime.h>
 
 __global__ void initialize_memory(GpopArrayDevHandle<GpopVector> positions,

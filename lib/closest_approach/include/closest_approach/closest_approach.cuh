@@ -20,8 +20,9 @@
 #include "closest_approach/utility/partition_parameters.cuh"
 #include "cublas_v2.h"
 #include "force_model/iforce_model.cuh"
-#include "types/Memory.hpp"
-#include "types/Parameters.hpp"
+#include "types/arrays.hpp"
+#include "types/math.hpp"
+#include "types/exec_params.hpp"
 #include <cassert>
 #include <cstdlib>
 #include <cuda_runtime.h>

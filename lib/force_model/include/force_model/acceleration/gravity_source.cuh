@@ -20,7 +20,7 @@
 #include "force_model/acceleration/iacceleration_source.cuh"
 #include "force_model/time_points/itime_points.cuh"
 #include "force_model/types.cuh"
-#include "types/Parameters.hpp"
+#include "types/exec_params.hpp"
 #include <string>
 
 // Computes xi(n,m), eta(n,m), and zeta(n,m) tables of auxiliary coefficients (eq. 7-10, 7-19)

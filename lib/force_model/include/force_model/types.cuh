@@ -16,8 +16,9 @@
 
 #pragma once
 #include "gpu_utils/gpu_utils.cuh"
-#include "types/Memory.hpp"
-#include "types/Parameters.hpp"
+#include "types/arrays.hpp"
+#include "types/math.hpp"
+#include "types/exec_params.hpp"
 #include <array>
 #include <cstddef>
 #include <cstring>
@@ -216,7 +217,8 @@ struct GravityDataset {
     GpopArrayDev<double> delta; // Linear, of size N
 
     // Values of the normalized derived Legendre functions
-    GpopArrayDev<double> P_bar; // Triangular for each entity, of size TRIANGULAR_SIZE(N) * numEntities
+    GpopArrayDev<double>
+        P_bar; // Triangular for each entity, of size TRIANGULAR_SIZE(N) * numEntities
 
     // Intermediate tables for calculating the acceleration (eq. 4-11, 4-12)
     // Size TRIANGULAR_SIZE(N) * numEntities

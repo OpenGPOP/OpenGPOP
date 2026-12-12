@@ -21,7 +21,7 @@
 #include "force_model/utility/dataset_loaders.cuh"
 #include "gpu_utils/gpu_utils.cuh"
 #include "sofa.h"
-#include "types/Parameters.hpp"
+#include "types/exec_params.hpp"
 #include <cuda_runtime.h>
 #include <cuda_runtime_api.h>
 #include <driver_types.h>
@@ -151,8 +151,8 @@ TEST_F(ForceModelTimePointsTest, GetMultipleParametersSequence)
         TimePointParametersSlice paramsDev = timePoints.GetParametersDev(i);
 
         GpopMatrix ITRS_to_GCRS_host;
-        cudaMemcpy(&ITRS_to_GCRS_host, paramsDev.ITRS_to_GCRS, sizeof(GpopMatrix),
-            cudaMemcpyDeviceToHost);
+        cudaMemcpy(
+            &ITRS_to_GCRS_host, paramsDev.ITRS_to_GCRS, sizeof(GpopMatrix), cudaMemcpyDeviceToHost);
 
         TimeData currentStartTime = defaultStartTime;
         currentStartTime.Sec += i * stepSize;
@@ -180,8 +180,8 @@ TEST_F(ForceModelTimePointsTest, GetMultipleParametersSequenceBeforeEpoch)
         TimePointParametersSlice paramsDev = timePoints.GetParametersDev(i);
 
         GpopMatrix ITRS_to_GCRS_host;
-        cudaMemcpy(&ITRS_to_GCRS_host, paramsDev.ITRS_to_GCRS, sizeof(GpopMatrix),
-            cudaMemcpyDeviceToHost);
+        cudaMemcpy(
+            &ITRS_to_GCRS_host, paramsDev.ITRS_to_GCRS, sizeof(GpopMatrix), cudaMemcpyDeviceToHost);
 
         TimeData currentStartTime = defaultStartTime;
         currentStartTime.Sec += (i - beforeEpoch) * stepSize;
@@ -210,8 +210,8 @@ TEST_F(ForceModelTimePointsTest, GetMultipleParametersSequenceWithMidpoints)
         TimePointParametersSlice paramsDev = timePoints.GetParametersDev(i);
 
         GpopMatrix ITRS_to_GCRS_host;
-        cudaMemcpy(&ITRS_to_GCRS_host, paramsDev.ITRS_to_GCRS, sizeof(GpopMatrix),
-            cudaMemcpyDeviceToHost);
+        cudaMemcpy(
+            &ITRS_to_GCRS_host, paramsDev.ITRS_to_GCRS, sizeof(GpopMatrix), cudaMemcpyDeviceToHost);
 
         int midpointCount = CFMConst::rk8StepCount;
         int midpointIndex = i % midpointCount;

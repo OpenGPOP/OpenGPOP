@@ -18,7 +18,7 @@
 #include "closest_approach/utility/partition_parameters.cuh"
 #include "gpu_propagator/gpu_propagator.cuh"
 #include "gpu_utils/gpu_utils.cuh"
-#include "types/Memory.hpp"
+#include "types/arrays.hpp"
 #include <array>
 #include <cassert>
 #include <cstdio>

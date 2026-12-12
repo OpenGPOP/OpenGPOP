@@ -18,7 +18,8 @@
 
 #include "cublas_v2.h"
 #include "gpu_utils/gpu_utils.cuh"
-#include "types/Memory.hpp"
+#include "types/arrays.hpp"
+#include "types/math.hpp"
 #include <cuda_runtime.h>
 
 class PerturbationGenerator {

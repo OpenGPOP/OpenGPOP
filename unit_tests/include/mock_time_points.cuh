@@ -18,7 +18,7 @@
 
 #include "force_model/time_points/itime_points.cuh"
 #include "force_model/types.cuh"
-#include "types/Parameters.hpp"
+#include "types/exec_params.hpp"
 #include <gmock/gmock.h>
 
 class MockFMTimePoints : public IFMTimePoints {

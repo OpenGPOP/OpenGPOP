@@ -17,7 +17,8 @@
 #ifndef GPU_CONSTANTS_GPU_CONSTANTS_CUH
 #define GPU_CONSTANTS_GPU_CONSTANTS_CUH
 #include "gpu_utils/gpu_utils.cuh"
-#include "types/Memory.hpp"
+#include "types/arrays.hpp"
+#include "types/math.hpp"
 
 namespace gpu_constants {
 const double RK8b[10] { 41.0 / 840.0, 0 / 840.0, 0 / 840.0, 27.0 / 840.0, 272.0 / 840.0,

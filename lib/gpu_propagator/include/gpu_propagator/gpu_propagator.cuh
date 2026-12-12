@@ -20,8 +20,9 @@
 #include "gpu_integrator/prediction.cuh"
 #include "gpu_startup/gpu_startup.cuh"
 #include "gpu_utils/gpu_utils.cuh"
-#include "types/Memory.hpp"
-#include "types/Parameters.hpp"
+#include "types/arrays.hpp"
+#include "types/math.hpp"
+#include "types/exec_params.hpp"
 #include <cublas_v2.h>
 
 class GpuPropagator {

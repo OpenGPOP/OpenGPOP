@@ -18,7 +18,7 @@
 #include "force_model/acceleration/gravity_source.cuh"
 #include "gpu_utils/gpu_utils.cuh"
 #include "mock_time_points.cuh"
-#include "types/Parameters.hpp"
+#include "types/exec_params.hpp"
 #include <cuda_runtime.h>
 #include <gtest/gtest.h>
 #include <string>

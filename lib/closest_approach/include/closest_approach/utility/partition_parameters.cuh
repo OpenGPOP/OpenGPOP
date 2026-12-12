@@ -16,7 +16,7 @@
 
 #pragma once
 
-#include "types/Memory.hpp"
+#include "types/arrays.hpp"
 #include <cstring>
 #include <cuda_runtime.h>
 #include <vector>

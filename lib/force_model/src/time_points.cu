@@ -20,7 +20,7 @@
 #include "force_model/utility/dataset_loaders.cuh"
 #include "force_model/utility/ref_sys_trans.cuh"
 #include "gpu_utils/gpu_utils.cuh"
-#include "types/Parameters.hpp"
+#include "types/exec_params.hpp"
 #include <cstring>
 #include <cuda_runtime_api.h>
 
