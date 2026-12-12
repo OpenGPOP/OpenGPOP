@@ -159,12 +159,12 @@ TEST(ReferenceSystemTransformationsTest, NutationLongitudeObliquity)
     RefSysTrans::ComputeFTable(t, F);
 
     double dpsi = 0, deps = 0;
-    NutationTables psi_tables;
+    NutationTables<GpopArrayHost> psi_tables;
     DatasetLoaders::LoadNutationData("../../data/IAU2000_R06_NutLon.txt", psi_tables);
     dpsi += RefSysTrans::CalculateDelta(F, psi_tables.j0.size(), psi_tables.j0);
     dpsi += RefSysTrans::CalculateDelta(F, psi_tables.j1.size(), psi_tables.j1) * t;
 
-    NutationTables eps_tables;
+    NutationTables<GpopArrayHost> eps_tables;
     DatasetLoaders::LoadNutationData("../../data/IAU2000_R06_NutObl.txt", eps_tables);
     deps += RefSysTrans::CalculateDelta(F, eps_tables.j0.size(), eps_tables.j0);
     deps += RefSysTrans::CalculateDelta(F, eps_tables.j1.size(), eps_tables.j1) * t;
@@ -200,7 +200,7 @@ TEST(ReferenceSystemTransformationsTest, GAST_Calculation)
 
 TEST(ReferenceSystemTransformationsTest, QMatrix_PrecessionNutation)
 {
-    TimePointDatasets datasets;
+    TimePointDatasets<GpopArrayHost> datasets;
     DatasetLoaders::LoadNutationData("../../data/IAU2000_R06_NutLon.txt", datasets.nutDataset.lon);
     DatasetLoaders::LoadNutationData("../../data/IAU2000_R06_NutObl.txt", datasets.nutDataset.obl);
     DatasetLoaders::LoadEOPData("../../data/IAU2000A_EOP.txt", datasets.eopDataset);
@@ -322,7 +322,7 @@ TEST(ReferenceSystemTransformationsTest, FullTransformation_T2C)
     eop_record.xp = 5e-7;
     eop_record.yp = 3e-7;
 
-    TimePointDatasets datasets;
+    TimePointDatasets<GpopArrayHost> datasets;
     DatasetLoaders::LoadNutationData("../../data/IAU2000_R06_NutLon.txt", datasets.nutDataset.lon);
     DatasetLoaders::LoadNutationData("../../data/IAU2000_R06_NutObl.txt", datasets.nutDataset.obl);
     DatasetLoaders::LoadEOPData("../../data/IAU2000A_EOP.txt", datasets.eopDataset);
@@ -377,9 +377,9 @@ TEST(ReferenceSystemTransformationsTest, FullTransformation_T2C)
 
 TEST(ReferenceSystemTransformationsTest, TimeScales_UTC_to_TT_UT1)
 {
-    LeapSecondDataset lsDataset;
+    LeapSecondDataset<GpopArrayHost> lsDataset;
     DatasetLoaders::LoadLeapSeconds("../../data/leap-seconds.list", lsDataset);
-    EOPDataset eopDataset;
+    EOPDataset<GpopArrayHost> eopDataset;
     DatasetLoaders::LoadEOPData("../../data/IAU2000A_EOP.txt", eopDataset);
 
     // Array of MJDs representing different leap-second eras

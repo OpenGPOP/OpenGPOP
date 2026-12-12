@@ -19,7 +19,7 @@
 #include "force_model/time_points/itime_points.cuh"
 #include "force_model/types.cuh"
 
-__global__ void TimePointParamsKernel(TimePointDatasets* datasets,
+__global__ void TimePointParamsKernel(TimePointDatasets<GpopArrayDev>* datasets,
     TimePointTempParameters* tempParams, TimeData startTime, double stepSize, int arrayLength,
     bool useMidpoints, int beforeEpoch, GpopArrayDevHandle<double> mjd);
 
@@ -47,7 +47,7 @@ private:
     TimeData _startTime;
     DatasetFilePaths& _dsFiles;
 
-    GpopStruct<TimePointDatasets> _datasets;
+    GpopStruct<TimePointDatasets<GpopArrayDev>> _datasets;
     GpopStruct<TimePointParameters> _timePointParams;
 
     void ComputeITRStoGCRS(TimePointTempParameters& tempParams);

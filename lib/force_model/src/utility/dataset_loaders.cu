@@ -27,7 +27,8 @@
 namespace DatasetLoaders {
 
 // A single function to load either the Longitude or Obliquity nutation tables
-void LoadNutationData(const std::string& filepath, NutationTables& dataset)
+template <template <typename> class ArrayT>
+void LoadNutationData(const std::string& filepath, NutationTables<ArrayT>& dataset)
 {
     std::ifstream file(filepath);
 
@@ -86,7 +87,8 @@ void LoadNutationData(const std::string& filepath, NutationTables& dataset)
     dataset.j1.copyIn(j1.data(), j1.size());
 }
 
-void LoadEOPData(const std::string& filepath, EOPDataset& dataset)
+template <template <typename> class ArrayT>
+void LoadEOPData(const std::string& filepath, EOPDataset<ArrayT>& dataset)
 {
     std::ifstream file(filepath);
     if (!file.is_open()) {
@@ -94,10 +96,9 @@ void LoadEOPData(const std::string& filepath, EOPDataset& dataset)
     }
 
     std::string line;
-    size_t valid_line_count = 0;
-
-    // First pass: count valid data lines so we know exactly how large to make our array
+    std::vector<EOPRecord> records;
     const char* whitespace = " \t\n\r\f\v";
+
     while (std::getline(file, line)) {
         size_t endpos = line.find_last_not_of(whitespace);
         if (endpos == std::string::npos)
@@ -109,50 +110,37 @@ void LoadEOPData(const std::string& filepath, EOPDataset& dataset)
         if (line.empty() || line[0] == '#' || line.length() < 68) {
             continue;
         }
-        valid_line_count++;
-    }
-
-    dataset.records.alloc(valid_line_count);
-
-    // Second pass: extract the data using fixed-width substring parsing
-    file.clear();
-    file.seekg(0);
-
-    size_t i = 0;
-    while (std::getline(file, line)) {
-        size_t endpos = line.find_last_not_of(whitespace);
-        if (endpos == std::string::npos)
-            line.clear();
-        else
-            line.erase(endpos + 1);
-
-        if (line.empty() || line[0] == '#' || line.length() < 68) {
-            continue;
-        }
 
         try {
+            EOPRecord record;
             // Extract MJD_UTC (Cols 8-15 -> 0-indexed 7, length 8)
-            dataset.records[i].mjd_utc = std::stod(line.substr(7, 8));
+            record.mjd_utc = std::stod(line.substr(7, 8));
 
             // Extract Bull. A PM-x (Cols 19-27 -> 0-indexed 18, length 9)
-            dataset.records[i].xp = std::stod(line.substr(18, 9)) / CFMConst::ArcsPerRad;
+            record.xp = std::stod(line.substr(18, 9)) / CFMConst::ArcsPerRad;
 
             // Extract Bull. A PM-y (Cols 38-46 -> 0-indexed 37, length 9)
-            dataset.records[i].yp = std::stod(line.substr(37, 9)) / CFMConst::ArcsPerRad;
+            record.yp = std::stod(line.substr(37, 9)) / CFMConst::ArcsPerRad;
 
             // Extract Bull. A UT1-UTC (Cols 59-68 -> 0-indexed 58, length 10)
-            dataset.records[i].ut1_utc = std::stod(line.substr(58, 10));
+            record.ut1_utc = std::stod(line.substr(58, 10));
 
-            i++;
+            records.push_back(record);
         } catch (const std::exception& e) {
             // If a line throws (e.g., missing data causing std::stod to fail), safely ignore it
             continue;
         }
     }
-    dataset.size = i;
+
+    dataset.size = records.size();
+    if (!records.empty()) {
+        dataset.records.alloc(records.size());
+        dataset.records.copyIn(records.data(), records.size());
+    }
 }
 
-void LoadLeapSeconds(const std::string& filepath, LeapSecondDataset& dataset)
+template <template <typename> class ArrayT>
+void LoadLeapSeconds(const std::string& filepath, LeapSecondDataset<ArrayT>& dataset)
 {
     std::ifstream file(filepath);
     if (!file.is_open()) {
@@ -160,36 +148,13 @@ void LoadLeapSeconds(const std::string& filepath, LeapSecondDataset& dataset)
     }
 
     std::string line;
-    size_t valid_line_count = 0;
+    std::vector<double> mjd_utc;
+    std::vector<double> leap_seconds;
 
-    // First pass: Count valid data lines to allocate exact array sizes
     while (std::getline(file, line)) {
-        // Skip empty lines
         if (line.empty())
             continue;
 
-        // Find the first non-whitespace character
-        size_t first_char = line.find_first_not_of(" \t");
-
-        // If the line is just whitespace or starts with a comment, skip it
-        if (first_char == std::string::npos || line[first_char] == '#') {
-            continue;
-        }
-
-        valid_line_count++;
-    }
-
-    // Allocate arrays in the struct
-    dataset.size = valid_line_count;
-    dataset.mjd_utc.alloc(valid_line_count);
-    dataset.leap_seconds.alloc(valid_line_count);
-
-    // Second pass: Extract the data
-    file.clear();
-    file.seekg(0);
-
-    size_t i = 0;
-    while (std::getline(file, line) && i < valid_line_count) {
         size_t first_char = line.find_first_not_of(" \t");
         if (first_char == std::string::npos || line[first_char] == '#') {
             continue;
@@ -201,10 +166,17 @@ void LoadLeapSeconds(const std::string& filepath, LeapSecondDataset& dataset)
 
         // Extract the two numbers; stringstream automatically handles whitespace
         if (ss >> ntp_time >> dtai) {
-            dataset.mjd_utc[i] = RefSysTrans::NTPToMJD(ntp_time);
-            dataset.leap_seconds[i] = dtai;
-            i++;
+            mjd_utc.push_back(RefSysTrans::NTPToMJD(ntp_time));
+            leap_seconds.push_back(dtai);
         }
+    }
+
+    dataset.size = mjd_utc.size();
+    if (dataset.size > 0) {
+        dataset.mjd_utc.alloc(dataset.size);
+        dataset.leap_seconds.alloc(dataset.size);
+        dataset.mjd_utc.copyIn(mjd_utc.data(), dataset.size);
+        dataset.leap_seconds.copyIn(leap_seconds.data(), dataset.size);
     }
 }
 
@@ -267,22 +239,26 @@ void LoadGravityModel(const std::string& filepath, GravityDataset& dataset)
         throw std::runtime_error("Invalid ICGEM format: 'end_of_head' not found.");
     }
 
-    // 2. Allocate Arrays
+    // 2. Allocate Host Staging Arrays
     size_t totalElements = TRI_SIZE(dataset.N);
-    dataset.Cnm.alloc(totalElements);
-    dataset.Snm.alloc(totalElements);
-    dataset.is_gfct.alloc(totalElements);
-    dataset.trnd_C.alloc(totalElements);
-    dataset.acos1_C.alloc(totalElements);
-    dataset.asin1_C.alloc(totalElements);
-    dataset.acos05_C.alloc(totalElements);
-    dataset.asin05_C.alloc(totalElements);
-    dataset.trnd_S.alloc(totalElements);
-    dataset.acos1_S.alloc(totalElements);
-    dataset.asin1_S.alloc(totalElements);
-    dataset.acos05_S.alloc(totalElements);
-    dataset.asin05_S.alloc(totalElements);
-    dataset.t0_mjd.alloc(totalElements);
+    GpopArrayHost<double> Cnm, Snm, trnd_C, acos1_C, asin1_C, acos05_C, asin05_C;
+    GpopArrayHost<double> trnd_S, acos1_S, asin1_S, acos05_S, asin05_S, t0_mjd;
+    GpopArrayHost<bool> is_gfct;
+
+    Cnm.alloc(totalElements);
+    Snm.alloc(totalElements);
+    is_gfct.alloc(totalElements);
+    trnd_C.alloc(totalElements);
+    acos1_C.alloc(totalElements);
+    asin1_C.alloc(totalElements);
+    acos05_C.alloc(totalElements);
+    asin05_C.alloc(totalElements);
+    trnd_S.alloc(totalElements);
+    acos1_S.alloc(totalElements);
+    asin1_S.alloc(totalElements);
+    acos05_S.alloc(totalElements);
+    asin05_S.alloc(totalElements);
+    t0_mjd.alloc(totalElements);
 
     // 3. Parse Data Lines
     bool firstDataLine = true;
@@ -322,53 +298,82 @@ void LoadGravityModel(const std::string& filepath, GravityDataset& dataset)
         size_t idx = TRI_C2IDX(L, M);
 
         if (key == "gfc") {
-            dataset.Cnm[idx] = C_val;
-            dataset.Snm[idx] = S_val;
-            dataset.is_gfct[idx] = false;
+            Cnm[idx] = C_val;
+            Snm[idx] = S_val;
+            is_gfct[idx] = false;
 
         } else if (key == "gfct") {
-            dataset.Cnm[idx] = C_val;
-            dataset.Snm[idx] = S_val;
-            dataset.is_gfct[idx] = true;
-            dataset.trnd_C[idx] = 0.0;
-            dataset.acos1_C[idx] = 0.0;
-            dataset.asin1_C[idx] = 0.0;
-            dataset.acos05_C[idx] = 0.0;
-            dataset.asin05_C[idx] = 0.0;
-            dataset.trnd_S[idx] = 0.0;
-            dataset.acos1_S[idx] = 0.0;
-            dataset.asin1_S[idx] = 0.0;
-            dataset.acos05_S[idx] = 0.0;
-            dataset.asin05_S[idx] = 0.0;
+            Cnm[idx] = C_val;
+            Snm[idx] = S_val;
+            is_gfct[idx] = true;
+            trnd_C[idx] = 0.0;
+            acos1_C[idx] = 0.0;
+            asin1_C[idx] = 0.0;
+            acos05_C[idx] = 0.0;
+            asin05_C[idx] = 0.0;
+            trnd_S[idx] = 0.0;
+            acos1_S[idx] = 0.0;
+            asin1_S[idx] = 0.0;
+            acos05_S[idx] = 0.0;
+            asin05_S[idx] = 0.0;
 
             double sigC, sigS;
             std::string t0_str;
             if (iss >> sigC >> sigS >> t0_str) {
-                dataset.t0_mjd[idx] = DateToMjd(t0_str);
+                t0_mjd[idx] = DateToMjd(t0_str);
             }
 
         } else if (key == "trnd") {
-            dataset.trnd_C[idx] = C_val;
-            dataset.trnd_S[idx] = S_val;
+            trnd_C[idx] = C_val;
+            trnd_S[idx] = S_val;
 
         } else if (key == "acos") {
             if (line.find(" 1.0") != std::string::npos) {
-                dataset.acos1_C[idx] = C_val;
-                dataset.acos1_S[idx] = S_val;
+                acos1_C[idx] = C_val;
+                acos1_S[idx] = S_val;
             } else if (line.find(" 0.5") != std::string::npos) {
-                dataset.acos05_C[idx] = C_val;
-                dataset.acos05_S[idx] = S_val;
+                acos05_C[idx] = C_val;
+                acos05_S[idx] = S_val;
             }
 
         } else if (key == "asin") {
             if (line.find(" 1.0") != std::string::npos) {
-                dataset.asin1_C[idx] = C_val;
-                dataset.asin1_S[idx] = S_val;
+                asin1_C[idx] = C_val;
+                asin1_S[idx] = S_val;
             } else if (line.find(" 0.5") != std::string::npos) {
-                dataset.asin05_C[idx] = C_val;
-                dataset.asin05_S[idx] = S_val;
+                asin05_C[idx] = C_val;
+                asin05_S[idx] = S_val;
             }
         }
     }
+
+    // 4. Clone to target array
+    Cnm.cloneTo(dataset.Cnm);
+    Snm.cloneTo(dataset.Snm);
+    is_gfct.cloneTo(dataset.is_gfct);
+    trnd_C.cloneTo(dataset.trnd_C);
+    acos1_C.cloneTo(dataset.acos1_C);
+    asin1_C.cloneTo(dataset.asin1_C);
+    acos05_C.cloneTo(dataset.acos05_C);
+    asin05_C.cloneTo(dataset.asin05_C);
+    trnd_S.cloneTo(dataset.trnd_S);
+    acos1_S.cloneTo(dataset.acos1_S);
+    asin1_S.cloneTo(dataset.asin1_S);
+    acos05_S.cloneTo(dataset.acos05_S);
+    asin05_S.cloneTo(dataset.asin05_S);
+    t0_mjd.cloneTo(dataset.t0_mjd);
 }
+
+template void LoadNutationData<GpopArrayHost>(
+    const std::string& filepath, NutationTables<GpopArrayHost>& dataset);
+template void LoadNutationData<GpopArrayDev>(
+    const std::string& filepath, NutationTables<GpopArrayDev>& dataset);
+template void LoadEOPData<GpopArrayHost>(
+    const std::string& filepath, EOPDataset<GpopArrayHost>& dataset);
+template void LoadEOPData<GpopArrayDev>(
+    const std::string& filepath, EOPDataset<GpopArrayDev>& dataset);
+template void LoadLeapSeconds<GpopArrayHost>(
+    const std::string& filepath, LeapSecondDataset<GpopArrayHost>& dataset);
+template void LoadLeapSeconds<GpopArrayDev>(
+    const std::string& filepath, LeapSecondDataset<GpopArrayDev>& dataset);
 }

@@ -95,7 +95,7 @@ class ClosestApproachData {
     GpopArrayHost<double> _times;
     GpopArrayHost<GpopVector> _positionsA;
     GpopArrayHost<GpopVector> _positionsB;
-    PartitionParameters _partParams;
+    PartitionParameters<GpopArrayHost> _partParams;
 
 public:
     // Returns the closest approach between objA and objB. If the pair is invalid (was not

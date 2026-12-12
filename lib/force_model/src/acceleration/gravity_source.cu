@@ -64,32 +64,6 @@ void GravitySource::Initialize()
     auto& d = _dataset.host;
     size_t size = TRI_SIZE(d.N);
 
-    // C and S coefficients
-    d.Cnm.makeDev();
-    d.Snm.makeDev();
-
-    // Time-variable flag
-    d.is_gfct.makeDev();
-
-    // Reference epoch
-    d.t0_mjd.makeDev();
-
-    // Secular trends
-    d.trnd_C.makeDev();
-    d.trnd_S.makeDev();
-
-    // Annual periodic coefficients (1.0 yr)
-    d.acos1_C.makeDev();
-    d.asin1_C.makeDev();
-    d.acos1_S.makeDev();
-    d.asin1_S.makeDev();
-
-    // Semi-annual periodic coefficients (0.5 yr)
-    d.acos05_C.makeDev();
-    d.asin05_C.makeDev();
-    d.acos05_S.makeDev();
-    d.asin05_S.makeDev();
-
     // Calculate the delta function and the diagonal of the normalized derived Legendre functions.
     std::vector<double> delta(d.N);
     std::vector<double> P_bar(size);

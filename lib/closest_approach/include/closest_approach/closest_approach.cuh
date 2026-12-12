@@ -27,13 +27,13 @@
 #include <cuda_runtime.h>
 #include <vector>
 
-__global__ void UpdateClosestApproachKernel(PartitionParameters* partitionParams,
+__global__ void UpdateClosestApproachKernel(PartitionParameters<GpopArrayDev>* partitionParams,
     GpopArrayDevHandle<GpopVector> pos, GpopArrayDevHandle<GpopVector> vel,
     GpopArrayDevHandle<GpopVector> acc, GpopArrayDevHandle<GpopVector> lastPos,
     GpopArrayDevHandle<GpopVector> lastVel, GpopArrayDevHandle<GpopVector> lastAcc,
     ApproachParameters* ap, unsigned stepNum);
 
-__global__ void CalculateClosestApproachesKernel(PartitionParameters* partitionParams,
+__global__ void CalculateClosestApproachesKernel(PartitionParameters<GpopArrayDev>* partitionParams,
     ApproachParameters* appParams, double stepSize, unsigned totalSteps,
     GpopArrayDevHandle<double> closestTimes);
 
@@ -85,6 +85,6 @@ private:
 
     IForceModel& _forceModel;
 
-    GpopStruct<PartitionParameters> _partitionParams;
+    GpopStruct<PartitionParameters<GpopArrayDev>> _partitionParams;
     GpopStruct<ApproachParameters> _approachParams;
 };

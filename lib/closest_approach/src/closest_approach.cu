@@ -63,10 +63,6 @@ void ClosestApproach::Initialize(const std::vector<std::array<double, 3>>& posit
         std::exit(EXIT_FAILURE);
     }
 
-    _partitionParams.host.setIds.makeDev();
-    _partitionParams.host.setOffsets.makeDev();
-    _partitionParams.host.numHigherIds.makeDev();
-    _partitionParams.host.mapOffsets.makeDev();
     _partitionParams.copyToDev();
 
     // Allocate device memory and copy position and velocity data

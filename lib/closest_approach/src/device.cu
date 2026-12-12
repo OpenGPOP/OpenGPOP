@@ -48,7 +48,7 @@ __device__ void UpdateLastArray(GpopArrayDevHandle<GpopVector> last,
     last[idxB] = current[idxB];
 }
 
-__global__ void UpdateClosestApproachKernel(PartitionParameters* partitionParams,
+__global__ void UpdateClosestApproachKernel(PartitionParameters<GpopArrayDev>* partitionParams,
     GpopArrayDevHandle<GpopVector> pos, GpopArrayDevHandle<GpopVector> vel,
     GpopArrayDevHandle<GpopVector> acc, GpopArrayDevHandle<GpopVector> lastPos,
     GpopArrayDevHandle<GpopVector> lastVel, GpopArrayDevHandle<GpopVector> lastAcc,
@@ -87,7 +87,7 @@ __global__ void UpdateClosestApproachKernel(PartitionParameters* partitionParams
     UpdateLastArray(lastAcc, acc, idxA, idxB);
 }
 
-__global__ void CalculateClosestApproachesKernel(PartitionParameters* partParams,
+__global__ void CalculateClosestApproachesKernel(PartitionParameters<GpopArrayDev>* partParams,
     ApproachParameters* ap, double stepSize, unsigned totalSteps,
     GpopArrayDevHandle<double> closestTimes)
 {

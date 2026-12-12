@@ -78,14 +78,14 @@ struct NutationTerm {
     std::array<int, 14> args;
 };
 
-struct NutationTables {
-    GpopArrayDyn<NutationTerm> j0;
-    GpopArrayDyn<NutationTerm> j1;
+template <template <typename> class ArrayT> struct NutationTables {
+    ArrayT<NutationTerm> j0;
+    ArrayT<NutationTerm> j1;
 };
 
-struct NutationDataset {
-    NutationTables lon;
-    NutationTables obl;
+template <template <typename> class ArrayT> struct NutationDataset {
+    NutationTables<ArrayT> lon;
+    NutationTables<ArrayT> obl;
 };
 
 // Struct representing a single extracted row
@@ -96,8 +96,8 @@ struct EOPRecord {
     double ut1_utc;
 };
 
-struct EOPDataset {
-    GpopArrayDyn<EOPRecord> records;
+template <template <typename> class ArrayT> struct EOPDataset {
+    ArrayT<EOPRecord> records;
     size_t size = 0;
 
     // Find records by MJD_UTC using binary search and perform linear interpolation.
@@ -156,11 +156,11 @@ struct EOPDataset {
     }
 };
 
-struct LeapSecondDataset {
-    GpopArrayDyn<double> mjd_utc; // Array of MJD_UTC values when leap seconds occurred
-    GpopArrayDyn<double>
+template <template <typename> class ArrayT> struct LeapSecondDataset {
+    ArrayT<double> mjd_utc; // Array of MJD_UTC values when leap seconds occurred
+    ArrayT<double>
         leap_seconds; // Array of cumulative leap seconds corresponding to the MJD_UTC values
-    size_t size; // Number of leap second entries
+    size_t size = 0; // Number of leap second entries
 
     // Finds the active leap second offset (TAI - UTC) for a given MJD
     __host__ __device__ double getLeapSeconds(double target_mjd) const
@@ -178,10 +178,10 @@ struct LeapSecondDataset {
     }
 };
 
-struct TimePointDatasets {
-    NutationDataset nutDataset;
-    EOPDataset eopDataset;
-    LeapSecondDataset lsDataset;
+template <template <typename> class ArrayT> struct TimePointDatasets {
+    NutationDataset<ArrayT> nutDataset;
+    EOPDataset<ArrayT> eopDataset;
+    LeapSecondDataset<ArrayT> lsDataset;
 };
 
 struct GravityDataset {
@@ -190,20 +190,20 @@ struct GravityDataset {
     double R; // Earth radius
 
     // Triangular tables of harmonic coefficients (of size TRIANGULAR_SIZE(N))
-    GpopArrayDyn<double> Cnm;
-    GpopArrayDyn<double> Snm;
-    GpopArrayDyn<bool> is_gfct;
-    GpopArrayDyn<double> trnd_C;
-    GpopArrayDyn<double> acos1_C;
-    GpopArrayDyn<double> asin1_C;
-    GpopArrayDyn<double> acos05_C;
-    GpopArrayDyn<double> asin05_C;
-    GpopArrayDyn<double> trnd_S;
-    GpopArrayDyn<double> acos1_S;
-    GpopArrayDyn<double> asin1_S;
-    GpopArrayDyn<double> acos05_S;
-    GpopArrayDyn<double> asin05_S;
-    GpopArrayDyn<double> t0_mjd;
+    GpopArrayDev<double> Cnm;
+    GpopArrayDev<double> Snm;
+    GpopArrayDev<bool> is_gfct;
+    GpopArrayDev<double> trnd_C;
+    GpopArrayDev<double> acos1_C;
+    GpopArrayDev<double> asin1_C;
+    GpopArrayDev<double> acos05_C;
+    GpopArrayDev<double> asin05_C;
+    GpopArrayDev<double> trnd_S;
+    GpopArrayDev<double> acos1_S;
+    GpopArrayDev<double> asin1_S;
+    GpopArrayDev<double> acos05_S;
+    GpopArrayDev<double> asin05_S;
+    GpopArrayDev<double> t0_mjd;
 
     // Sin and Cos values used for computation (eq. 3-18)
     GpopArrayDev<double> Cm_bar; // Linear, of size numEntities * (N - 1)

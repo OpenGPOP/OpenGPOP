@@ -21,26 +21,26 @@
 #include <cuda_runtime.h>
 #include <vector>
 
-struct PartitionParameters {
+template <template <typename> class ArrayT> struct PartitionParameters {
     unsigned numSets;
     unsigned numPairs;
 
     // unsigned* setIds = nullptr;
-    GpopArrayDyn<unsigned> setIds;
+    ArrayT<unsigned> setIds;
 
     // Offsets of the beginnings of each set in the setIds array
     // e.g.
     // setIds     = [ 0 0 0 1 1 2 2 2 3 3 ]
     // setOffsets = [ 0 3 5 8 ]
     // unsigned* setOffsets = nullptr;
-    GpopArrayDyn<unsigned> setOffsets;
+    ArrayT<unsigned> setOffsets;
 
     // The number of elements with higher setIds
     // e.g.
     // setIds       = [ 0 0 0 1 1 2 2 2 3 3 ]
     // numHigherIds = [ 7 5 2 0 ]
     // unsigned* numHigherIds = nullptr;
-    GpopArrayDyn<unsigned> numHigherIds;
+    ArrayT<unsigned> numHigherIds;
 
     // Offsets of the beginnings of each set in the partition map array.
     // Equivalent to exclusive cummulation of setSize[set] * numHigherIds[set]
@@ -50,7 +50,7 @@ struct PartitionParameters {
     // numHigherIds = [ 7  5  2  0  ]
     // mapOffsets   = [ 0  21 31 37 ]
     // unsigned* mapOffsets = nullptr;
-    GpopArrayDyn<unsigned> mapOffsets;
+    ArrayT<unsigned> mapOffsets;
 
     inline __host__ __device__ int GetPartitionMapIdx(unsigned idxA, unsigned idxB)
     {

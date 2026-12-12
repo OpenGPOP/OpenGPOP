@@ -39,7 +39,8 @@ __host__ __device__ double GAST(
 __host__ __device__ double CalendarToMJD(int year, int mon, int day, int h, int min, double sec);
 
 // Converts MJD in UTC to MJD in TT
-__host__ __device__ double MJD_UTCtoTT(double mjd_UTC, LeapSecondDataset& lsDataset);
+template <template <typename> class ArrayT>
+__host__ __device__ double MJD_UTCtoTT(double mjd_UTC, LeapSecondDataset<ArrayT>& lsDataset);
 
 // Converts MJD in UTC to MJD in UT1
 __host__ __device__ double MJD_UTCtoUT1(double mjd_UTC, EOPRecord& eop);
@@ -60,8 +61,9 @@ __host__ __device__ void ComputeFTable(double t, double* F);
 // IERS Conventions 2010 Chapter 5 - Transformation between the International Terrestrial Reference
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
+template <template <typename> class ArrayT>
 __host__ __device__ double CalculateDelta(
-    double* F, int table_size, GpopArrayDyn<NutationTerm>& terms);
+    double* F, int table_size, ArrayT<NutationTerm>& terms);
 
 // Creates four rotation matrices, as per the IAU 2006/2000A precession-nutation model, which
 // multiplied produce the Q(t) matrix, accounting for bias, precession and nutation. It uses the
@@ -75,9 +77,10 @@ __host__ __device__ double CalculateDelta(
 // IERS Conventions 2010 Chapter 5 - Transformation between the International Terrestrial Reference
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
+template <template <typename> class ArrayT>
 __host__ __device__ void CreateQMatrixComponents(GpopMatrix& R1, GpopMatrix& R2, GpopMatrix& R3,
-    GpopMatrix& R4, double mjd_TT, TimePointDatasets* datasets, double* F, double* delta_psi_out,
-    double* eps_A_out);
+    GpopMatrix& R4, double mjd_TT, TimePointDatasets<ArrayT>* datasets, double* F,
+    double* delta_psi_out, double* eps_A_out);
 
 // Creates three rotation matrices, which multiplied produce the W(t) matrix, accounting for polar
 // motion. (ch. 5.4.1)

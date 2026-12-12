@@ -97,8 +97,8 @@ const double SummedAdamsCoefficients[10][9] {
         167287.0 / 4536.0, -135352319.0 / 3628800.0, 10219841.0 / 403200.0, -40987771.0 / 3628800.0,
         3288521.0 / 1036800.0 }
 };
-inline void createCoefficients(IGpopArray<GpopMatrixCustom<double, 10, 9>>& A,
-    IGpopArray<GpopMatrixCustom<double, 10, 9>>& B)
+inline void createCoefficients(GpopArrayDev<GpopMatrixCustom<double, 10, 9>>& A,
+    GpopArrayDev<GpopMatrixCustom<double, 10, 9>>& B)
 {
     GpopMatrixCustom<double, 10, 9> hostA;
     GpopMatrixCustom<double, 10, 9> hostB;

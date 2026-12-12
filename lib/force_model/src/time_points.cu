@@ -24,7 +24,7 @@
 #include <cstring>
 #include <cuda_runtime_api.h>
 
-__global__ void TimePointParamsKernel(TimePointDatasets* datasets,
+__global__ void TimePointParamsKernel(TimePointDatasets<GpopArrayDev>* datasets,
     TimePointTempParameters* tempParams, TimeData startTime, double stepSize, int arrayLength,
     bool useMidpoints, int beforeEpoch, GpopArrayDevHandle<double> mjd)
 {
@@ -65,24 +65,10 @@ __global__ void TimePointParamsKernel(TimePointDatasets* datasets,
 void FMTimePoints::Initialize()
 {
     // Read datasets and place them in device memory
-    // Nutation in longitude
     DatasetLoaders::LoadNutationData(_dsFiles.nutationLon, _datasets.host.nutDataset.lon);
-    _datasets.host.nutDataset.lon.j0.makeDev();
-    _datasets.host.nutDataset.lon.j1.makeDev();
-
-    // Nutation in obliquity
     DatasetLoaders::LoadNutationData(_dsFiles.nutationObl, _datasets.host.nutDataset.obl);
-    _datasets.host.nutDataset.obl.j0.makeDev();
-    _datasets.host.nutDataset.obl.j1.makeDev();
-
-    // EOP
     DatasetLoaders::LoadEOPData(_dsFiles.eop, _datasets.host.eopDataset);
-    _datasets.host.eopDataset.records.makeDev();
-
-    // Leap seconds
     DatasetLoaders::LoadLeapSeconds(_dsFiles.leapSeconds, _datasets.host.lsDataset);
-    _datasets.host.lsDataset.leap_seconds.makeDev();
-    _datasets.host.lsDataset.mjd_utc.makeDev();
 
     _datasets.copyToDev();
 }

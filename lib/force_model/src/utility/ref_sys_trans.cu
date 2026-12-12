@@ -144,7 +144,8 @@ __host__ __device__ double CalendarToMJD(int year, int mon, int day, int h, int 
 }
 
 // Converts MJD in UTC to MJD in TT
-__host__ __device__ double MJD_UTCtoTT(double mjd_UTC, LeapSecondDataset& lsDataset)
+template <template <typename> class ArrayT>
+__host__ __device__ double MJD_UTCtoTT(double mjd_UTC, LeapSecondDataset<ArrayT>& lsDataset)
 {
     return mjd_UTC + (lsDataset.getLeapSeconds(mjd_UTC) + CFMConst::TT_TAI) / 86400.0;
 }
@@ -238,7 +239,8 @@ __host__ __device__ void ComputeFTable(double t, double* F)
 // IERS Conventions 2010 Chapter 5 - Transformation between the International Terrestrial Reference
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
-__host__ __device__ double CalculateDelta(double* F, int table_size, GpopArrayDyn<NutationTerm>& terms)
+template <template <typename> class ArrayT>
+__host__ __device__ double CalculateDelta(double* F, int table_size, ArrayT<NutationTerm>& terms)
 {
     double result = 0;
     // We add from the smallest values to preserve numerical precision
@@ -302,9 +304,10 @@ __host__ __device__ void CalculatePrecessionQuantities(
 // IERS Conventions 2010 Chapter 5 - Transformation between the International Terrestrial Reference
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
+template <template <typename> class ArrayT>
 __host__ __device__ void CreateQMatrixComponents(GpopMatrix& R1, GpopMatrix& R2, GpopMatrix& R3,
-    GpopMatrix& R4, double mjd_TT, TimePointDatasets* datasets, double* F, double* delta_psi_out,
-    double* eps_A_out)
+    GpopMatrix& R4, double mjd_TT, TimePointDatasets<ArrayT>* datasets, double* F,
+    double* delta_psi_out, double* eps_A_out)
 {
     double t = (mjd_TT - CFMConst::MJD_J2000) / 36525.0; // eq. 5.2
 
@@ -312,7 +315,7 @@ __host__ __device__ void CreateQMatrixComponents(GpopMatrix& R1, GpopMatrix& R2,
     double delta_psi = 0, delta_eps = 0;
     ComputeFTable(t, F);
 
-    NutationTables* nut_tables = &datasets->nutDataset.lon;
+    NutationTables<ArrayT>* nut_tables = &datasets->nutDataset.lon;
     delta_psi += CalculateDelta(F, nut_tables->j0.size(), nut_tables->j0);
     delta_psi += CalculateDelta(F, nut_tables->j1.size(), nut_tables->j1) * t;
 
@@ -375,4 +378,23 @@ __host__ __device__ double NTPToMJD(long long ntp_seconds)
 {
     return CFMConst::MJD_EPOCH_1900 + (static_cast<double>(ntp_seconds) / 86400.0);
 }
+
+template __host__ __device__ double MJD_UTCtoTT<GpopArrayHost>(
+    double mjd_UTC, LeapSecondDataset<GpopArrayHost>& lsDataset);
+template __host__ __device__ double MJD_UTCtoTT<GpopArrayDev>(
+    double mjd_UTC, LeapSecondDataset<GpopArrayDev>& lsDataset);
+
+template __host__ __device__ double CalculateDelta<GpopArrayHost>(
+    double* F, int table_size, GpopArrayHost<NutationTerm>& terms);
+template __host__ __device__ double CalculateDelta<GpopArrayDev>(
+    double* F, int table_size, GpopArrayDev<NutationTerm>& terms);
+
+template __host__ __device__ void CreateQMatrixComponents<GpopArrayHost>(GpopMatrix& R1,
+    GpopMatrix& R2, GpopMatrix& R3, GpopMatrix& R4, double mjd_TT,
+    TimePointDatasets<GpopArrayHost>* datasets, double* F, double* delta_psi_out,
+    double* eps_A_out);
+template __host__ __device__ void CreateQMatrixComponents<GpopArrayDev>(GpopMatrix& R1,
+    GpopMatrix& R2, GpopMatrix& R3, GpopMatrix& R4, double mjd_TT,
+    TimePointDatasets<GpopArrayDev>* datasets, double* F, double* delta_psi_out,
+    double* eps_A_out);
 }
