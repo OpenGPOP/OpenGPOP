@@ -300,12 +300,18 @@ template <typename T> struct GpopArrayDyn : public IGpopArray<T> {
     }
 
 #ifdef __CUDACC__
-    __host__ void fill(T value) { _current->fill(value); }
+    __host__ void fill(T value)
+    {
+        if (_isDev)
+            _dev.fill(value);
+        else
+            _host.fill(value);
+    }
 #endif
 
     __host__ __device__ bool isDev() const { return _isDev; }
-    __host__ __device__ T* data() const { return _current->data(); }
-    __host__ __device__ uint size() const { return _current->size(); }
+    __host__ __device__ T* data() const { return _isDev ? _dev.data() : _host.data(); }
+    __host__ __device__ uint size() const { return _isDev ? _dev.size() : _host.size(); }
 
     __host__ __device__ T& operator[](size_t i) const
     {
