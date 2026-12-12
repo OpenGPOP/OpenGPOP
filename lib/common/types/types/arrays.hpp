@@ -29,9 +29,11 @@
 #include <utility>
 #include <vector>
 
+// Owns a host-side struct alongside a mirrored device copy.
 template <typename T> struct GpopStruct {
     T host;
 
+    // Constructs the host instance and allocates/copies it to the device.
     template <typename... Args>
     GpopStruct(Args&&... args)
         : host(std::forward<Args>(args)...)
@@ -41,9 +43,10 @@ template <typename T> struct GpopStruct {
     }
     ~GpopStruct() { CUDA_SAFE_FREE(_dev); }
 
+    // Copies the current host struct bytes to the device copy.
     void copyToDev() { gpuErrchk(cudaMemcpy(_dev, &host, sizeof(T), cudaMemcpyHostToDevice)); }
 
-    // Destroys the structure and constructs a new one in its place
+    // Destroys the structure, constructs a new one in its place, and syncs to device.
     template <typename... Args> void emplace(Args&&... args)
     {
         host.~T();
@@ -51,6 +54,7 @@ template <typename T> struct GpopStruct {
         copyToDev();
     }
 
+    // Returns the device pointer to the mirrored struct.
     T* dev() const
     {
         assert(_dev);
@@ -64,6 +68,7 @@ private:
     T* _dev = nullptr;
 };
 
+// Non-owning view of a device array, safe to pass to CUDA kernels by value.
 template <typename T> struct GpopArrayDevHandle {
     __host__ __device__ GpopArrayDevHandle() = default;
     __host__ __device__ GpopArrayDevHandle(T* ptr, uint size)
@@ -72,6 +77,7 @@ template <typename T> struct GpopArrayDevHandle {
     {
     }
 
+    // Copies `count` elements starting at `offset` from device to `hostPtr`.
     __host__ void copyOut(void* hostPtr, size_t count, size_t offset = 0) const
     {
         assert(_ptr);
@@ -79,10 +85,16 @@ template <typename T> struct GpopArrayDevHandle {
         gpuErrchk(cudaMemcpy(hostPtr, _ptr + offset, count * sizeof(T), cudaMemcpyDeviceToHost));
     }
 
+    // Copies the entire device array to `hostPtr`.
     __host__ void copyOut(void* hostPtr) const { copyOut(hostPtr, _size, 0); }
 
+    // Returns the underlying device pointer.
     __host__ __device__ T* data() const { return _ptr; }
+
+    // Returns the number of elements in the array.
     __host__ __device__ uint size() const { return _size; }
+
+    // Indexes into the array.
     __host__ __device__ T& operator[](size_t i) const { return _ptr[i]; }
 
 private:
@@ -93,17 +105,23 @@ private:
 template <typename T> struct GpopArrayHost;
 template <typename T> struct GpopArrayDev;
 
+// Owning host-side heap array.
 template <typename T> struct GpopArrayHost {
     GpopArrayHost() = default;
+
+    // Constructs and zero-allocates `N` elements on the host.
     explicit GpopArrayHost(uint N) { alloc(N); }
     ~GpopArrayHost() { delete[] _ptr; }
 
+    // Allocates `N` value-initialized elements on the host (must not already be allocated).
     __host__ void alloc(uint N)
     {
         assert(!_ptr);
         _ptr = new T[N]();
         _N = N;
     }
+
+    // Frees the host allocation and resets size to 0.
     __host__ void free()
     {
         delete[] _ptr;
@@ -111,8 +129,10 @@ template <typename T> struct GpopArrayHost {
         _N = 0;
     }
 
+    // Reallocates `dst` on the device and copies all elements into it.
     __host__ void cloneTo(GpopArrayDev<T>& dst) const;
 
+    // Copies `count` elements from `hostPtr` into this array starting at `offset`.
     __host__ void copyIn(const void* hostPtr, size_t count, size_t offset = 0)
     {
         assert(_ptr);
@@ -120,9 +140,13 @@ template <typename T> struct GpopArrayHost {
         std::memcpy(_ptr + offset, hostPtr, count * sizeof(T));
     }
 
+    // Copies `size()` elements from `hostPtr` into this array.
     __host__ void copyIn(const void* hostPtr) { copyIn(hostPtr, _N, 0); }
+
+    // Copies all elements from `vec` into this array starting at index 0.
     __host__ void copyIn(const std::vector<T>& vec) { copyIn(vec.data(), vec.size(), 0); }
 
+    // Copies `count` elements starting at `offset` out to `hostPtr`.
     __host__ void copyOut(void* hostPtr, size_t count, size_t offset = 0) const
     {
         assert(_ptr);
@@ -130,16 +154,23 @@ template <typename T> struct GpopArrayHost {
         std::memcpy(hostPtr, _ptr + offset, count * sizeof(T));
     }
 
+    // Copies the entire array out to `hostPtr`.
     __host__ void copyOut(void* hostPtr) const { copyOut(hostPtr, _N, 0); }
 
+    // Sets all elements in the array to `value`.
     __host__ void fill(T value)
     {
         assert(_ptr);
         std::fill_n(_ptr, _N, value);
     }
 
+    // Returns the underlying host pointer.
     __host__ __device__ T* data() const { return _ptr; }
+
+    // Indexes into the array.
     __host__ __device__ T& operator[](size_t i) const { return _ptr[i]; }
+
+    // Returns the number of allocated elements.
     __host__ __device__ uint size() const { return _N; }
 
     GpopArrayHost(const GpopArrayHost&) = delete;
@@ -150,11 +181,15 @@ private:
     uint _N = 0;
 };
 
+// Owning device-side CUDA array.
 template <typename T> struct GpopArrayDev {
     GpopArrayDev() = default;
+
+    // Constructs and allocates `N` elements on the device.
     explicit GpopArrayDev(uint N) { alloc(N); }
     ~GpopArrayDev() { CUDA_SAFE_FREE(_ptr); }
 
+    // Allocates `N` uninitialized elements on the device (must not already be allocated).
     __host__ void alloc(uint N)
     {
         assert(!_ptr);
@@ -162,12 +197,14 @@ template <typename T> struct GpopArrayDev {
         _N = N;
     }
 
+    // Frees the device allocation and resets size to 0.
     __host__ void free()
     {
         CUDA_SAFE_FREE(_ptr);
         _N = 0;
     }
 
+    // Reallocates `dst` on the host and copies all elements from device into it.
     __host__ void cloneTo(GpopArrayHost<T>& dst) const
     {
         assert(_ptr && _N > 0);
@@ -177,6 +214,7 @@ template <typename T> struct GpopArrayDev {
         copyOut(dst.data(), _N);
     }
 
+    // Copies `count` elements from `hostPtr` to the device starting at `offset`.
     __host__ void copyIn(const void* hostPtr, size_t count, size_t offset = 0)
     {
         assert(_ptr);
@@ -184,9 +222,13 @@ template <typename T> struct GpopArrayDev {
         gpuErrchk(cudaMemcpy(_ptr + offset, hostPtr, count * sizeof(T), cudaMemcpyHostToDevice));
     }
 
+    // Copies `size()` elements from `hostPtr` to the device.
     __host__ void copyIn(const void* hostPtr) { copyIn(hostPtr, _N, 0); }
+
+    // Copies all elements from `vec` to the device starting at index 0.
     __host__ void copyIn(const std::vector<T>& vec) { copyIn(vec.data(), vec.size(), 0); }
 
+    // Copies `count` elements starting at `offset` from device to `hostPtr`.
     __host__ void copyOut(void* hostPtr, size_t count, size_t offset = 0) const
     {
         assert(_ptr);
@@ -194,19 +236,28 @@ template <typename T> struct GpopArrayDev {
         gpuErrchk(cudaMemcpy(hostPtr, _ptr + offset, count * sizeof(T), cudaMemcpyDeviceToHost));
     }
 
+    // Copies the entire device array to `hostPtr`.
     __host__ void copyOut(void* hostPtr) const { copyOut(hostPtr, _N, 0); }
 
 #ifdef __CUDACC__
+    // Sets all elements on the device to `value`.
     __host__ void fill(T value)
     {
         assert(_ptr);
         thrust::fill_n(thrust::device_pointer_cast(_ptr), _N, value);
     }
 #endif
+
+    // Returns the underlying device pointer.
     __host__ __device__ T* data() const { return _ptr; }
+
+    // Indexes into the array (caller must ensure device execution context).
     __host__ __device__ T& operator[](size_t i) const { return _ptr[i]; }
+
+    // Returns the number of allocated elements.
     __host__ __device__ uint size() const { return _N; }
 
+    // Implicitly creates a non-owning device handle for passing to kernels.
     __host__ operator GpopArrayDevHandle<T>() const
     {
         assert(_ptr);
