@@ -30,9 +30,10 @@
 #include <fstream>
 #include <string>
 
-GpuStartup::GpuStartup(GpopArrayDev<GpopVector> epochPositions,
-    GpopArrayDev<GpopVector> epochVelocities, uint numSatellites, cublasHandle_t* cublasHandle,
-    double timeStep, IForceModel& forceModel, int maxPropagationSteps, int numCorrections)
+GpuStartup::GpuStartup(GpopArrayDevHandle<GpopVector> epochPositions,
+    GpopArrayDevHandle<GpopVector> epochVelocities, uint numSatellites,
+    cublasHandle_t* cublasHandle, double timeStep, IForceModel& forceModel, int maxPropagationSteps,
+    int numCorrections)
     : _devPositions(epochPositions)
     , _devVelocities(epochVelocities)
     , _timeStep(timeStep)
@@ -45,15 +46,15 @@ GpuStartup::GpuStartup(GpopArrayDev<GpopVector> epochPositions,
     assert(_numSatellites > 0);
     assert(_numCorrections > 0);
     forceModel.PreInitialize();
-    _devTempX.allocDev(numSatellites);
-    _devTempV.allocDev(numSatellites);
+    _devTempX.alloc(numSatellites);
+    _devTempV.alloc(numSatellites);
 
     // cublasLoggerConfigure(1, 1, 0, nullptr);
 }
 
 void GpuStartup::Startup(FullStartupData& data)
 {
-    data.devAccelerationMatrix.allocDev(_numSatellites);
+    data.devAccelerationMatrix.alloc(_numSatellites);
     _forceModel.InitializeGeneration(4, 4);
     Predict(data);
 
@@ -64,10 +65,10 @@ void GpuStartup::Startup(FullStartupData& data)
     }
 }
 
-RK8::RK8(int numSatellites, GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devPositionMatrix,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devVelocityMatrix,
-    GpopArrayDev<GpopVector> devTempX, GpopArrayDev<GpopVector> devTempV, IForceModel& forceModel,
-    double timeStep, cublasHandle_t* cublasHandle)
+RK8::RK8(int numSatellites, GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> devPositionMatrix,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> devVelocityMatrix,
+    GpopArrayDevHandle<GpopVector> devTempX, GpopArrayDevHandle<GpopVector> devTempV,
+    IForceModel& forceModel, double timeStep, cublasHandle_t* cublasHandle)
     : _numSatellites(numSatellites)
     , _devPositionMatrix(devPositionMatrix)
     , _devVelocityMatrix(devVelocityMatrix)
@@ -77,8 +78,8 @@ RK8::RK8(int numSatellites, GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devPosi
     , _timeStep(timeStep)
     , _cublasHandle(cublasHandle)
 {
-    _devKx.allocDev(numSatellites);
-    _devKv.allocDev(numSatellites);
+    _devKx.alloc(numSatellites);
+    _devKv.alloc(numSatellites);
 
     // TODO: change to __constant__
     for (int i = 0; i < 9; i++) {
@@ -138,14 +139,15 @@ void RK8::step(int step)
     gpuErrchk(cudaDeviceSynchronize());
 }
 
-void StartupPredictor::Predict(int numSatellites, GpopArrayDev<GpopVector> devPosition,
-    GpopArrayDev<GpopVector> devVelocity, GpopArrayDev<GpopVector> devTempX,
-    GpopArrayDev<GpopVector> devTempV, GpopArray<GpopMatrixCustom<double, 3, 9>>& devPositionMatrix,
-    GpopArray<GpopMatrixCustom<double, 3, 9>>& devVelocityMatrix, IForceModel& forceModel,
+void StartupPredictor::Predict(int numSatellites, GpopArrayDevHandle<GpopVector> devPosition,
+    GpopArrayDevHandle<GpopVector> devVelocity, GpopArrayDevHandle<GpopVector> devTempX,
+    GpopArrayDevHandle<GpopVector> devTempV,
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>>& devPositionMatrix,
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>>& devVelocityMatrix, IForceModel& forceModel,
     double timeStep, cublasHandle_t* cublasHandle)
 {
-    devPositionMatrix.allocDev(numSatellites);
-    devVelocityMatrix.allocDev(numSatellites);
+    devPositionMatrix.alloc(numSatellites);
+    devVelocityMatrix.alloc(numSatellites);
 
     initialize_memory<<<(numSatellites + 255) / 256, 256>>>(devPosition, devVelocity,
         devPositionMatrix, devVelocityMatrix, devTempX, devTempV, numSatellites);
@@ -222,7 +224,7 @@ void StartupCorrector::CalculateAccelerationMatrix(bool calculateForEpoch)
 
 StartupCorrector::StartupCorrector(cublasHandle_t* cublasHandle, double timeStep,
     IForceModel& forceModel, int numSatellites, FullStartupData& data,
-    GpopArrayDev<GpopVector> devTempX, GpopArrayDev<GpopVector> devTempV)
+    GpopArrayDevHandle<GpopVector> devTempX, GpopArrayDevHandle<GpopVector> devTempV)
     : _cublasHandle(cublasHandle)
     , _timeStep(timeStep)
     , _forceModel(forceModel)
@@ -231,8 +233,8 @@ StartupCorrector::StartupCorrector(cublasHandle_t* cublasHandle, double timeStep
     , _devTempX(devTempX)
     , _devTempV(devTempV)
 {
-    _data.devBigS.allocDev(_numSatellites);
-    _data.devSmallS.allocDev(_numSatellites);
+    _data.devBigS.alloc(_numSatellites);
+    _data.devSmallS.alloc(_numSatellites);
 
     gpu_constants::createCoefficients(_data.devA, _data.devB);
 

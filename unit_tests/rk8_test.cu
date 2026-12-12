@@ -38,22 +38,24 @@ TEST_F(RK8Test, Stationary)
     double hostPosition[3] = { 1.0, 1.0, 1.0 };
     double hostVelocity[3] = { 0.0, 0.0, 0.0 };
 
-    GpopArray<GpopMatrixCustom<double, 3, 9>> devPositionMatrix;
-    GpopArray<GpopMatrixCustom<double, 3, 9>> devVelocityMatrix;
-    GpopArray<GpopVector> devTempX;
-    GpopArray<GpopVector> devTempV;
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devPositionMatrix;
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devVelocityMatrix;
+    GpopArrayDev<GpopVector> devTempX;
+    GpopArrayDev<GpopVector> devTempV;
 
-    devPositionMatrix.allocHost(numSatellites);
-    devVelocityMatrix.allocHost(numSatellites);
+    GpopMatrixCustom<double, 3, 9> initPositionMatrix {};
+    GpopMatrixCustom<double, 3, 9> initVelocityMatrix {};
     for (int i = 0; i < 3; i++) {
-        devPositionMatrix[0](i, 4) = hostPosition[i];
-        devVelocityMatrix[0](i, 4) = hostVelocity[i];
+        initPositionMatrix(i, 4) = hostPosition[i];
+        initVelocityMatrix(i, 4) = hostVelocity[i];
     }
-    devPositionMatrix.moveToDev();
-    devVelocityMatrix.moveToDev();
+    devPositionMatrix.alloc(numSatellites);
+    devVelocityMatrix.alloc(numSatellites);
+    devPositionMatrix.copyIn(&initPositionMatrix, 1);
+    devVelocityMatrix.copyIn(&initVelocityMatrix, 1);
 
-    devTempX.allocDev(numSatellites);
-    devTempV.allocDev(numSatellites);
+    devTempX.alloc(numSatellites);
+    devTempV.alloc(numSatellites);
     devTempX.copyIn(hostPosition, 1);
     devTempV.copyIn(hostVelocity, 1);
 
@@ -128,12 +130,14 @@ TEST_F(RK8Test, Stationary)
         0.0,
     };
 
-    devPositionMatrix.moveToHost();
-    devVelocityMatrix.moveToHost();
+    GpopMatrixCustom<double, 3, 9> calculatedPosition;
+    GpopMatrixCustom<double, 3, 9> calculatedVelocity;
+    devPositionMatrix.copyOut(&calculatedPosition, 1);
+    devVelocityMatrix.copyOut(&calculatedVelocity, 1);
 
     for (int i = 0; i < 9 * 3; i++) {
-        EXPECT_EQ(expectedPositions[i], devPositionMatrix[0].data[i]) << "Mismatch at " << i;
-        EXPECT_EQ(expectedVelocity[i], devVelocityMatrix[0].data[i]) << "Mismatch at " << i;
+        EXPECT_EQ(expectedPositions[i], calculatedPosition.data[i]) << "Mismatch at " << i;
+        EXPECT_EQ(expectedVelocity[i], calculatedVelocity.data[i]) << "Mismatch at " << i;
     }
 
     cublasDestroy(cublas);
@@ -146,22 +150,24 @@ std::vector<double> Propagate(accelerationFunction accelFun, double stepSize)
     double hostPosition[3] = { 0.0, 0.0, 0.0 };
     double hostVelocity[3] = { 0.0, 0.0, 0.0 };
 
-    GpopArray<GpopMatrixCustom<double, 3, 9>> devPositionMatrix;
-    GpopArray<GpopMatrixCustom<double, 3, 9>> devVelocityMatrix;
-    GpopArray<GpopVector> devTempX;
-    GpopArray<GpopVector> devTempV;
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devPositionMatrix;
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devVelocityMatrix;
+    GpopArrayDev<GpopVector> devTempX;
+    GpopArrayDev<GpopVector> devTempV;
 
-    devPositionMatrix.allocHost(numSatellites);
-    devVelocityMatrix.allocHost(numSatellites);
+    GpopMatrixCustom<double, 3, 9> initPositionMatrix {};
+    GpopMatrixCustom<double, 3, 9> initVelocityMatrix {};
     for (int i = 0; i < 3; i++) {
-        devPositionMatrix[0](i, 4) = hostPosition[i];
-        devVelocityMatrix[0](i, 4) = hostVelocity[i];
+        initPositionMatrix(i, 4) = hostPosition[i];
+        initVelocityMatrix(i, 4) = hostVelocity[i];
     }
-    devPositionMatrix.moveToDev();
-    devVelocityMatrix.moveToDev();
+    devPositionMatrix.alloc(numSatellites);
+    devVelocityMatrix.alloc(numSatellites);
+    devPositionMatrix.copyIn(&initPositionMatrix, 1);
+    devVelocityMatrix.copyIn(&initVelocityMatrix, 1);
 
-    devTempX.allocDev(numSatellites);
-    devTempV.allocDev(numSatellites);
+    devTempX.alloc(numSatellites);
+    devTempV.alloc(numSatellites);
     devTempX.copyIn(hostPosition, 1);
     devTempV.copyIn(hostVelocity, 1);
 

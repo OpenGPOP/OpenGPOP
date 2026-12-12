@@ -22,13 +22,13 @@
 #include <cublas_v2.h>
 
 class Predictor {
-    GpopArrayDev<GpopVector> _devPositionVector;
-    GpopArrayDev<GpopVector> _devVelocityVector;
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> _devAccelerationMatrix;
-    GpopArrayDev<GpopMatrixCustom<double, 10, 9>> _devA;
-    GpopArrayDev<GpopMatrixCustom<double, 10, 9>> _devB;
-    GpopArrayDev<GpopVector> _devSmallSVector;
-    GpopArrayDev<GpopVector> _devBigSVector;
+    GpopArrayDevHandle<GpopVector> _devPositionVector;
+    GpopArrayDevHandle<GpopVector> _devVelocityVector;
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> _devAccelerationMatrix;
+    GpopArrayDevHandle<GpopMatrixCustom<double, 10, 9>> _devA;
+    GpopArrayDevHandle<GpopMatrixCustom<double, 10, 9>> _devB;
+    GpopArrayDevHandle<GpopVector> _devSmallSVector;
+    GpopArrayDevHandle<GpopVector> _devBigSVector;
 
     IForceModel& _forceModel;
     cublasHandle_t* _cublasHandle;
@@ -39,12 +39,13 @@ public:
     Predictor(
         IForceModel& forceModel, cublasHandle_t* cublasHandle, int numSatellites, double stepSize);
 
-    void SetPointers(GpopArrayDev<GpopVector> devPositionVector,
-        GpopArrayDev<GpopVector> devVelocityVector,
-        GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix,
-        GpopArrayDev<GpopMatrixCustom<double, 10, 9>> devA,
-        GpopArrayDev<GpopMatrixCustom<double, 10, 9>> devB,
-        GpopArrayDev<GpopVector> devSmallSVector, GpopArrayDev<GpopVector> devBigSVector);
+    void SetPointers(GpopArrayDevHandle<GpopVector> devPositionVector,
+        GpopArrayDevHandle<GpopVector> devVelocityVector,
+        GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix,
+        GpopArrayDevHandle<GpopMatrixCustom<double, 10, 9>> devA,
+        GpopArrayDevHandle<GpopMatrixCustom<double, 10, 9>> devB,
+        GpopArrayDevHandle<GpopVector> devSmallSVector,
+        GpopArrayDevHandle<GpopVector> devBigSVector);
 
     void Predict(int stepNum);
 };

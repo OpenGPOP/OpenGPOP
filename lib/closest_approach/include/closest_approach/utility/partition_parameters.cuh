@@ -26,21 +26,21 @@ struct PartitionParameters {
     unsigned numPairs;
 
     // unsigned* setIds = nullptr;
-    GpopArray<unsigned> setIds;
+    GpopArrayDyn<unsigned> setIds;
 
     // Offsets of the beginnings of each set in the setIds array
     // e.g.
     // setIds     = [ 0 0 0 1 1 2 2 2 3 3 ]
     // setOffsets = [ 0 3 5 8 ]
     // unsigned* setOffsets = nullptr;
-    GpopArray<unsigned> setOffsets;
+    GpopArrayDyn<unsigned> setOffsets;
 
     // The number of elements with higher setIds
     // e.g.
     // setIds       = [ 0 0 0 1 1 2 2 2 3 3 ]
     // numHigherIds = [ 7 5 2 0 ]
     // unsigned* numHigherIds = nullptr;
-    GpopArray<unsigned> numHigherIds;
+    GpopArrayDyn<unsigned> numHigherIds;
 
     // Offsets of the beginnings of each set in the partition map array.
     // Equivalent to exclusive cummulation of setSize[set] * numHigherIds[set]
@@ -50,7 +50,7 @@ struct PartitionParameters {
     // numHigherIds = [ 7  5  2  0  ]
     // mapOffsets   = [ 0  21 31 37 ]
     // unsigned* mapOffsets = nullptr;
-    GpopArray<unsigned> mapOffsets;
+    GpopArrayDyn<unsigned> mapOffsets;
 
     inline __host__ __device__ int GetPartitionMapIdx(unsigned idxA, unsigned idxB)
     {
@@ -129,10 +129,10 @@ struct PartitionParameters {
         this->numSets = static_cast<unsigned>(setOffsets.size());
         this->numPairs = mapOffsets.back();
 
-        this->setIds.allocHost(setIds.size());
-        this->setOffsets.allocHost(this->numSets);
-        this->numHigherIds.allocHost(this->numSets);
-        this->mapOffsets.allocHost(this->numSets);
+        this->setIds.alloc(setIds.size());
+        this->setOffsets.alloc(this->numSets);
+        this->numHigherIds.alloc(this->numSets);
+        this->mapOffsets.alloc(this->numSets);
 
         this->setIds.copyIn(setIds.data(), setIds.size());
         this->setOffsets.copyIn(setOffsets.data(), this->numSets);

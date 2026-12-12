@@ -27,12 +27,12 @@ Predictor::Predictor(
     , _stepSize(stepSize)
 {
 }
-void Predictor::SetPointers(GpopArrayDev<GpopVector> devPositionVector,
-    GpopArrayDev<GpopVector> devVelocityVector,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix,
-    GpopArrayDev<GpopMatrixCustom<double, 10, 9>> devA,
-    GpopArrayDev<GpopMatrixCustom<double, 10, 9>> devB, GpopArrayDev<GpopVector> devSmallSVector,
-    GpopArrayDev<GpopVector> devBigSVector)
+void Predictor::SetPointers(GpopArrayDevHandle<GpopVector> devPositionVector,
+    GpopArrayDevHandle<GpopVector> devVelocityVector,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 10, 9>> devA,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 10, 9>> devB,
+    GpopArrayDevHandle<GpopVector> devSmallSVector, GpopArrayDevHandle<GpopVector> devBigSVector)
 {
     _devPositionVector = devPositionVector;
     _devVelocityVector = devVelocityVector;

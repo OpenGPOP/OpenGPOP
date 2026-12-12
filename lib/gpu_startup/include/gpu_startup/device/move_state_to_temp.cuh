@@ -18,6 +18,8 @@
 #include "types/Memory.hpp"
 #include <cuda_runtime.h>
 
-__global__ void MoveStateToTempKernel(GpopArrayDev<GpopVector> tempX,
-    GpopArrayDev<GpopVector> tempV, GpopArrayDev<GpopMatrixCustom<double, 3, 9>> positionMatrix,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> velocityMatrix, int rowIndex, uint numSatellites);
+__global__ void MoveStateToTempKernel(GpopArrayDevHandle<GpopVector> tempX,
+    GpopArrayDevHandle<GpopVector> tempV,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> positionMatrix,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> velocityMatrix, int rowIndex,
+    uint numSatellites);

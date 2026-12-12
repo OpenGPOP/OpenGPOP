@@ -56,9 +56,10 @@ public:
     //
     // Device pointers passed here are not managed by this class and should be allocated and freed
     // by the caller.
-    void ComputeGenerationAcceleration(GpopArrayDev<GpopVector> devPosition,
-        GpopArrayDev<GpopVector> devVelocity,
-        GpopArrayDev<GpopMatrixCustom<double, 3, 10>> devKMatrix, int stepNum, int kIndex) override;
+    void ComputeGenerationAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
+        GpopArrayDevHandle<GpopVector> devVelocity,
+        GpopArrayDevHandle<GpopMatrixCustom<double, 3, 10>> devKMatrix, int stepNum,
+        int kIndex) override;
 
     // ----------------------------
     // Correction and propagation phases
@@ -69,9 +70,9 @@ public:
 
     // This method overwrites the last column of the acceleration matrix. The device pointers passed
     // here are not managed by this class and should be allocated and freed by the caller.
-    void ComputePropagationAcceleration(GpopArrayDev<GpopVector> devPosition,
-        GpopArrayDev<GpopVector> devVelocity,
-        GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devAcceleration, int stepNum,
+    void ComputePropagationAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
+        GpopArrayDevHandle<GpopVector> devVelocity,
+        GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> devAcceleration, int stepNum,
         int returnColumnIndex) override;
 
 private:
@@ -80,8 +81,8 @@ private:
     unsigned _numEntities;
     double _stepSize;
 
-    GpopArray<GpopVector> _accelerations;
-    GpopArray<double> _onesVector;
+    GpopArrayDev<GpopVector> _accelerations;
+    GpopArrayDev<double> _onesVector;
 
     std::vector<std::unique_ptr<IAccelerationSource>> _accelerationSources;
 

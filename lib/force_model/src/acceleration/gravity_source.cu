@@ -65,74 +65,75 @@ void GravitySource::Initialize()
     size_t size = TRI_SIZE(d.N);
 
     // C and S coefficients
-    d.Cnm.moveToDev();
-    d.Snm.moveToDev();
+    d.Cnm.makeDev();
+    d.Snm.makeDev();
 
     // Time-variable flag
-    d.is_gfct.moveToDev();
+    d.is_gfct.makeDev();
 
     // Reference epoch
-    d.t0_mjd.moveToDev();
+    d.t0_mjd.makeDev();
 
     // Secular trends
-    d.trnd_C.moveToDev();
-    d.trnd_S.moveToDev();
+    d.trnd_C.makeDev();
+    d.trnd_S.makeDev();
 
     // Annual periodic coefficients (1.0 yr)
-    d.acos1_C.moveToDev();
-    d.asin1_C.moveToDev();
-    d.acos1_S.moveToDev();
-    d.asin1_S.moveToDev();
+    d.acos1_C.makeDev();
+    d.asin1_C.makeDev();
+    d.acos1_S.makeDev();
+    d.asin1_S.makeDev();
 
     // Semi-annual periodic coefficients (0.5 yr)
-    d.acos05_C.moveToDev();
-    d.asin05_C.moveToDev();
-    d.acos05_S.moveToDev();
-    d.asin05_S.moveToDev();
+    d.acos05_C.makeDev();
+    d.asin05_C.makeDev();
+    d.acos05_S.makeDev();
+    d.asin05_S.makeDev();
 
     // Calculate the delta function and the diagonal of the normalized derived Legendre functions.
-    d.delta.allocHost(d.N);
+    std::vector<double> delta(d.N);
     std::vector<double> P_bar(size);
     memset(P_bar.data(), 0xEE, sizeof(double) * size);
     P_bar[TRI_C2IDX(0, 0)] = 1;
     P_bar[TRI_C2IDX(1, 1)] = sqrt(3);
     // delta[0] stays invalid but it will never be used
-    d.delta[1] = sqrt(3);
+    delta[1] = sqrt(3);
     for (int i = 2; i < d.N; i++) {
         auto previous = P_bar[TRI_C2IDX(i - 1, i - 1)];
         double tmp = 2.0 * (double)i + 1.0;
         P_bar[TRI_C2IDX(i, i)] = previous * sqrt(tmp / (2.0 * (double)i)); // eq. 7-8
-        d.delta[i] = previous * sqrt(tmp); // eq. 7-15
+        delta[i] = previous * sqrt(tmp); // eq. 7-15
     }
-    d.delta.moveToDev();
-    d.P_bar.allocDev(size * _numEntities);
+    d.delta.alloc(d.N);
+    d.delta.copyIn(delta.data(), delta.size());
+    d.P_bar.alloc(size * _numEntities);
     d.P_bar.copyIn(P_bar.data(), P_bar.size());
 
     // Allocate and compute the rest of auxiliary coefficients
-    d.xi.allocDev(size);
-    d.eta.allocDev(size);
-    d.zeta.allocDev(size);
+    d.xi.alloc(size);
+    d.eta.alloc(size);
+    d.zeta.alloc(size);
 
     // Allocate temporary vectors and arrays used for computations
-    d.Cm_bar.allocDev(_numEntities * d.N);
-    d.Sm_bar.allocDev(_numEntities * d.N);
+    d.Cm_bar.alloc(_numEntities * d.N);
+    d.Sm_bar.alloc(_numEntities * d.N);
 
     size = _numEntities * TRI_SIZE(d.N);
-    d.G.allocDev(size);
-    d.K.allocDev(size);
-    d.H.allocDev(size);
-    d.J.allocDev(size);
+    d.G.alloc(size);
+    d.K.alloc(size);
+    d.H.alloc(size);
+    d.J.alloc(size);
 
     size = _numEntities * d.N;
-    d.G_temp.allocDev(size);
-    d.K_temp.allocDev(size);
-    d.H_temp.allocDev(size);
-    d.J_temp.allocDev(size);
+    d.G_temp.alloc(size);
+    d.K_temp.alloc(size);
+    d.H_temp.alloc(size);
+    d.J_temp.alloc(size);
 
     _dataset.copyToDev();
 
-    _positionInITRS.allocDev(_numEntities);
-    _accelerationInITRS.allocDev(_numEntities);
+    _positionInITRS.alloc(_numEntities);
+    _accelerationInITRS.alloc(_numEntities);
 
     int threadsPerBlock = 256;
     int blockCount = TRI_SIZE(d.N) / threadsPerBlock + 1;
@@ -147,11 +148,12 @@ void GravitySource::Initialize()
     gpuErrchk(cudaDeviceSynchronize());
 }
 
-void GravitySource::ComputeAcceleration(GpopArrayDev<GpopVector> devPosition,
-    GpopArrayDev<GpopVector> devVelocity, int stepNum, GpopArrayDev<GpopVector> out, int outStride)
+void GravitySource::ComputeAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
+    GpopArrayDevHandle<GpopVector> devVelocity, int stepNum, GpopArrayDevHandle<GpopVector> out,
+    int outStride)
 {
     auto timePoint = _time_points->GetParametersDev(stepNum);
-    GpopArrayDev<GpopMatrix> itrsToGcrs { timePoint.ITRS_to_GCRS, 1 };
+    GpopArrayDevHandle<GpopMatrix> itrsToGcrs { timePoint.ITRS_to_GCRS, 1 };
 
     // Change position frame from GCRS to ITRS (using the transpose)
     mul(*_handle, itrsToGcrs, devPosition, _positionInITRS, true);

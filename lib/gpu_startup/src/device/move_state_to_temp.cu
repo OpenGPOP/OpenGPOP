@@ -16,9 +16,11 @@
 
 #include "gpu_startup/device/move_state_to_temp.cuh"
 
-__global__ void MoveStateToTempKernel(GpopArrayDev<GpopVector> tempX,
-    GpopArrayDev<GpopVector> tempV, GpopArrayDev<GpopMatrixCustom<double, 3, 9>> positionMatrix,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> velocityMatrix, int rowIndex, uint numSatellites)
+__global__ void MoveStateToTempKernel(GpopArrayDevHandle<GpopVector> tempX,
+    GpopArrayDevHandle<GpopVector> tempV,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> positionMatrix,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> velocityMatrix, int rowIndex,
+    uint numSatellites)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= numSatellites) {

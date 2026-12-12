@@ -20,7 +20,7 @@
 #include <cstdio>
 
 __device__ void UpdateDimensions(
-    Arrays3D* arrays, GpopArrayDev<GpopVector> src, unsigned tIdx, unsigned objIdx)
+    Arrays3D* arrays, GpopArrayDevHandle<GpopVector> src, unsigned tIdx, unsigned objIdx)
 {
     auto& vec = src[objIdx];
     arrays->x[tIdx] = vec(0);
@@ -28,9 +28,9 @@ __device__ void UpdateDimensions(
     arrays->z[tIdx] = vec(2);
 }
 
-__device__ void UpdateApproachStates(Objects* objs, GpopArrayDev<GpopVector> positions,
-    GpopArrayDev<GpopVector> velocities, GpopArrayDev<GpopVector> accelerations, unsigned idx,
-    unsigned idxA, unsigned idxB)
+__device__ void UpdateApproachStates(Objects* objs, GpopArrayDevHandle<GpopVector> positions,
+    GpopArrayDevHandle<GpopVector> velocities, GpopArrayDevHandle<GpopVector> accelerations,
+    unsigned idx, unsigned idxA, unsigned idxB)
 {
     UpdateDimensions(&objs->o1.position, positions, idx, idxA);
     UpdateDimensions(&objs->o1.velocity, velocities, idx, idxA);
@@ -41,17 +41,18 @@ __device__ void UpdateApproachStates(Objects* objs, GpopArrayDev<GpopVector> pos
     UpdateDimensions(&objs->o2.acceleration, accelerations, idx, idxB);
 }
 
-__device__ void UpdateLastArray(GpopArrayDev<GpopVector> last, GpopArrayDev<GpopVector> current,
-    unsigned idxA, unsigned idxB)
+__device__ void UpdateLastArray(GpopArrayDevHandle<GpopVector> last,
+    GpopArrayDevHandle<GpopVector> current, unsigned idxA, unsigned idxB)
 {
     last[idxA] = current[idxA];
     last[idxB] = current[idxB];
 }
 
 __global__ void UpdateClosestApproachKernel(PartitionParameters* partitionParams,
-    GpopArrayDev<GpopVector> pos, GpopArrayDev<GpopVector> vel, GpopArrayDev<GpopVector> acc,
-    GpopArrayDev<GpopVector> lastPos, GpopArrayDev<GpopVector> lastVel,
-    GpopArrayDev<GpopVector> lastAcc, ApproachParameters* ap, unsigned stepNum)
+    GpopArrayDevHandle<GpopVector> pos, GpopArrayDevHandle<GpopVector> vel,
+    GpopArrayDevHandle<GpopVector> acc, GpopArrayDevHandle<GpopVector> lastPos,
+    GpopArrayDevHandle<GpopVector> lastVel, GpopArrayDevHandle<GpopVector> lastAcc,
+    ApproachParameters* ap, unsigned stepNum)
 {
     auto idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= partitionParams->numPairs)
@@ -88,7 +89,7 @@ __global__ void UpdateClosestApproachKernel(PartitionParameters* partitionParams
 
 __global__ void CalculateClosestApproachesKernel(PartitionParameters* partParams,
     ApproachParameters* ap, double stepSize, unsigned totalSteps,
-    GpopArrayDev<double> closestTimes)
+    GpopArrayDevHandle<double> closestTimes)
 {
     auto idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= partParams->numPairs)

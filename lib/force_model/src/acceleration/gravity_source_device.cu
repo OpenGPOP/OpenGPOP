@@ -62,7 +62,7 @@ __global__ void PopulatePbarDiagonalKernel(GravityDataset* dataset, int numEntit
 }
 
 __global__ void ComputePbarKernel(
-    GravityDataset* dataset, GpopArrayDev<GpopVector> positions, int numEntities)
+    GravityDataset* dataset, GpopArrayDevHandle<GpopVector> positions, int numEntities)
 {
     auto tIdx = blockIdx.x * blockDim.x + threadIdx.x;
     auto N = dataset->N;
@@ -97,7 +97,7 @@ __global__ void ComputePbarKernel(
 }
 
 __global__ void ComputeCmSmKernel(
-    GravityDataset* dataset, GpopArrayDev<GpopVector> positions, int numEntities)
+    GravityDataset* dataset, GpopArrayDevHandle<GpopVector> positions, int numEntities)
 {
     auto tIdx = blockIdx.x * blockDim.x + threadIdx.x;
     if (tIdx >= numEntities)
@@ -210,7 +210,7 @@ __global__ void PrepareMSumKernel(GravityDataset* dataset, int numEntities, doub
 }
 
 __global__ void PrepareNSumKernel(
-    GravityDataset* dataset, GpopArrayDev<GpopVector> positions, int numEntities)
+    GravityDataset* dataset, GpopArrayDevHandle<GpopVector> positions, int numEntities)
 {
     auto tIdx = blockIdx.x * blockDim.x + threadIdx.x;
     if (tIdx >= numEntities)
@@ -239,8 +239,9 @@ __global__ void PrepareNSumKernel(
     }
 }
 
-__global__ void CalculateAcceleration(GravityDataset* dataset, GpopArrayDev<GpopVector> positions,
-    int numEntities, GpopArrayDev<GpopVector> outAccelerations)
+__global__ void CalculateAcceleration(GravityDataset* dataset,
+    GpopArrayDevHandle<GpopVector> positions, int numEntities,
+    GpopArrayDevHandle<GpopVector> outAccelerations)
 {
     auto tIdx = blockIdx.x * blockDim.x + threadIdx.x;
     if (tIdx >= numEntities)

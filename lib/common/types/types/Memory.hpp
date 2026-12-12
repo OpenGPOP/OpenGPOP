@@ -63,7 +63,7 @@ private:
     T* _dev = nullptr;
 };
 
-template <typename T> struct GpopArrayDev {
+template <typename T> struct GpopArrayDevHandle {
     T* ptr = nullptr;
     uint size = 0;
 
@@ -77,135 +77,267 @@ template <typename T> struct GpopArrayDev {
     __device__ T& operator[](size_t i) const { return ptr[i]; }
 };
 
-template <typename T> struct GpopArray {
-    GpopArray() { }
-    ~GpopArray()
-    {
-        if (_isDev) {
-            CUDA_SAFE_FREE(_ptr);
-        } else {
-            delete[] _ptr;
-        }
-    }
+template <typename T> struct GpopArrayHostHandle {
+    T* ptr = nullptr;
+    uint size = 0;
 
-    __host__ void allocDev(uint N)
-    {
-        assert(!_ptr);
-        gpuErrchk(cudaMalloc(&_ptr, N * sizeof(T)));
-        _N = N;
-        _isDev = true;
-    }
-    __host__ void allocHost(uint N)
+    __host__ T& operator[](size_t i) const { return ptr[i]; }
+};
+
+template <typename T> struct GpopArrayHost;
+template <typename T> struct GpopArrayDev;
+
+template <typename T> struct IGpopArray {
+    virtual ~IGpopArray() = default;
+
+    __host__ virtual void alloc(uint N) = 0;
+    __host__ virtual void free() = 0;
+    __host__ virtual void cloneTo(GpopArrayHost<T>& dst) const = 0;
+    __host__ virtual void cloneTo(GpopArrayDev<T>& dst) const = 0;
+    __host__ virtual void copyIn(const void* hostPtr, size_t count, size_t offset = 0) = 0;
+    __host__ virtual void copyOut(void* hostPtr, size_t count, size_t offset = 0) const = 0;
+};
+
+template <typename T> struct GpopArrayHost : public IGpopArray<T> {
+    GpopArrayHost() { }
+    ~GpopArrayHost() override { delete[] _ptr; }
+
+    __host__ void alloc(uint N) override
     {
         assert(!_ptr);
         _ptr = new T[N]();
         _N = N;
-    };
-
-    __host__ void moveToDev()
+    }
+    __host__ void free() override
     {
-        assert(_ptr);
-        assert(!_isDev);
-        T* hostPtr = _ptr;
-        gpuErrchk(cudaMalloc(&_ptr, _N * sizeof(T)));
-        gpuErrchk(cudaMemcpy(_ptr, hostPtr, _N * sizeof(T), cudaMemcpyHostToDevice));
-        delete[] hostPtr;
-        _isDev = true;
+        delete[] _ptr;
+        _ptr = nullptr;
+        _N = 0;
     }
 
-    __host__ void moveToHost()
+    __host__ void cloneTo(GpopArrayHost& dst) const override
+    {
+        assert(this != &dst);
+        assert(_ptr && _N > 0);
+
+        dst.free();
+        dst.alloc(_N);
+        std::copy_n(_ptr, _N, dst._ptr);
+    }
+
+    __host__ void cloneTo(GpopArrayDev<T>& dst) const override;
+
+    __host__ void copyIn(const void* hostPtr, size_t count, size_t offset = 0) override
     {
         assert(_ptr);
-        assert(_isDev);
-        T* hostPtr = new T[_N];
-        gpuErrchk(cudaMemcpy(hostPtr, _ptr, _N * sizeof(T), cudaMemcpyDeviceToHost));
+        assert(offset + count <= _N);
+        std::memcpy(_ptr + offset, hostPtr, count * sizeof(T));
+    }
+
+    __host__ void copyOut(void* hostPtr, size_t count, size_t offset = 0) const override
+    {
+        assert(_ptr);
+        assert(offset + count <= _N);
+        std::memcpy(hostPtr, _ptr + offset, count * sizeof(T));
+    }
+
+    __host__ void fill(T value)
+    {
+        assert(_ptr);
+        std::fill_n(_ptr, _N, value);
+    }
+
+    __host__ __device__ T* data() const { return _ptr; }
+    __host__ T& operator[](size_t i) const { return _ptr[i]; }
+    __host__ __device__ uint size() const { return _N; }
+
+    __host__ operator GpopArrayHostHandle<T>() const
+    {
+        assert(_ptr);
+        return { _ptr, _N };
+    }
+
+    GpopArrayHost(const GpopArrayHost&) = delete;
+    GpopArrayHost& operator=(const GpopArrayHost&) = delete;
+
+private:
+    T* _ptr = nullptr;
+    uint _N = 0;
+};
+
+template <typename T> struct GpopArrayDev : public IGpopArray<T> {
+    GpopArrayDev() { }
+    ~GpopArrayDev() override { CUDA_SAFE_FREE(_ptr); }
+
+    __host__ void alloc(uint N) override
+    {
+        assert(!_ptr);
+        gpuErrchk(cudaMalloc(&_ptr, N * sizeof(T)));
+        _N = N;
+    }
+
+    __host__ void free() override
+    {
         CUDA_SAFE_FREE(_ptr);
-        _ptr = hostPtr;
-        _isDev = false;
+        _N = 0;
     }
 
-    __host__ static void clone(const GpopArray& src, GpopArray& dst, bool toDev)
+    __host__ void cloneTo(GpopArrayDev& dst) const override
     {
-        assert(&src != &dst);
-        assert(src._ptr && src._N > 0);
+        assert(this != &dst);
+        assert(_ptr && _N > 0);
 
-        if (dst._ptr) {
-            if (dst._isDev) {
-                CUDA_SAFE_FREE(dst._ptr);
-            } else {
-                delete[] dst._ptr;
-                dst._ptr = nullptr;
-            }
-        }
-
-        dst._N = src._N;
-        dst._isDev = toDev;
-        if (toDev) {
-            gpuErrchk(cudaMalloc(&dst._ptr, src._N * sizeof(T)));
-            gpuErrchk(cudaMemcpy(dst._ptr, src._ptr, src._N * sizeof(T),
-                src._isDev ? cudaMemcpyDeviceToDevice : cudaMemcpyHostToDevice));
-        } else {
-            dst._ptr = new T[src._N];
-            if (src._isDev) {
-                gpuErrchk(
-                    cudaMemcpy(dst._ptr, src._ptr, src._N * sizeof(T), cudaMemcpyDeviceToHost));
-            } else {
-                std::copy_n(src._ptr, src._N, dst._ptr);
-            }
-        }
+        dst.free();
+        dst.alloc(_N);
+        gpuErrchk(cudaMemcpy(dst._ptr, _ptr, _N * sizeof(T), cudaMemcpyDeviceToDevice));
     }
 
-    __host__ void copyIn(const void* hostPtr, size_t count, size_t offset = 0)
+    __host__ void cloneTo(GpopArrayHost<T>& dst) const override
+    {
+        assert(_ptr && _N > 0);
+
+        dst.free();
+        dst.alloc(_N);
+        copyOut(dst.data(), _N);
+    }
+
+    __host__ void copyIn(const void* hostPtr, size_t count, size_t offset = 0) override
     {
         assert(_ptr);
         assert(offset + count <= _N);
-        if (_isDev) {
-            gpuErrchk(
-                cudaMemcpy(_ptr + offset, hostPtr, count * sizeof(T), cudaMemcpyHostToDevice));
-        } else
-            std::memcpy(_ptr + offset, hostPtr, count * sizeof(T));
+        gpuErrchk(cudaMemcpy(_ptr + offset, hostPtr, count * sizeof(T), cudaMemcpyHostToDevice));
     }
 
-    __host__ void copyOut(void* hostPtr, size_t count, size_t offset = 0) const
+    __host__ void copyOut(void* hostPtr, size_t count, size_t offset = 0) const override
     {
         assert(_ptr);
         assert(offset + count <= _N);
-        if (_isDev) {
-            gpuErrchk(
-                cudaMemcpy(hostPtr, _ptr + offset, count * sizeof(T), cudaMemcpyDeviceToHost));
-        } else
-            std::memcpy(hostPtr, _ptr + offset, count * sizeof(T));
+        gpuErrchk(cudaMemcpy(hostPtr, _ptr + offset, count * sizeof(T), cudaMemcpyDeviceToHost));
     }
 
 #ifdef __CUDACC__
     __host__ void fill(T value)
     {
         assert(_ptr);
-        if (_isDev) {
-            thrust::fill_n(thrust::device_pointer_cast(_ptr), _N, value);
-        } else
-            std::fill_n(_ptr, _N, value);
+        thrust::fill_n(thrust::device_pointer_cast(_ptr), _N, value);
     }
 #endif
-
-    __host__ __device__ bool isDev() const { return _isDev; }
     __host__ __device__ T* data() const { return _ptr; }
-    __host__ __device__ T& operator[](size_t i) const { return _ptr[i]; }
+    __device__ T& operator[](size_t i) const { return _ptr[i]; }
     __host__ __device__ uint size() const { return _N; }
 
-    __host__ __device__ operator GpopArrayDev<T>() const
+    __host__ operator GpopArrayDevHandle<T>() const
     {
-        assert(_ptr && _isDev);
+        assert(_ptr);
         return { _ptr, _N };
     }
 
-    GpopArray(const GpopArray&) = delete;
-    GpopArray& operator=(const GpopArray&) = delete;
+    GpopArrayDev(const GpopArrayDev&) = delete;
+    GpopArrayDev& operator=(const GpopArrayDev&) = delete;
 
 private:
-    bool _isDev = false;
     T* _ptr = nullptr;
     uint _N = 0;
+};
+
+template <typename T> __host__ inline void GpopArrayHost<T>::cloneTo(GpopArrayDev<T>& dst) const
+{
+    assert(_ptr && _N > 0);
+
+    dst.free();
+    dst.alloc(_N);
+    dst.copyIn(_ptr, _N);
+}
+
+template <typename T> struct GpopArrayDyn : public IGpopArray<T> {
+    GpopArrayDyn() = default;
+
+    __host__ void alloc(uint N) override { _current->alloc(N); }
+    __host__ void free() override { _current->free(); }
+
+    __host__ void makeDev()
+    {
+        assert(!_isDev);
+        _isDev = true;
+        _current = &_dev;
+        if (_host.size() != 0) {
+            _host.cloneTo(_dev);
+            _host.free();
+        }
+    }
+
+    __host__ void makeHost()
+    {
+        assert(_isDev);
+        _isDev = false;
+        _current = &_host;
+        if (_dev.size() != 0) {
+            _dev.cloneTo(_host);
+            _dev.free();
+        }
+    }
+
+    __host__ void cloneTo(GpopArrayHost<T>& dst) const override { _current->cloneTo(dst); }
+    __host__ void cloneTo(GpopArrayDev<T>& dst) const override { _current->cloneTo(dst); }
+
+    __host__ void cloneTo(GpopArrayDyn& dst) const
+    {
+        assert(this != &dst);
+        if (dst._isDev)
+            cloneTo(dst._dev);
+        else
+            cloneTo(dst._host);
+    }
+
+    __host__ void copyIn(const void* hostPtr, size_t count, size_t offset = 0) override
+    {
+        _current->copyIn(hostPtr, count, offset);
+    }
+
+    __host__ void copyOut(void* hostPtr, size_t count, size_t offset = 0) const override
+    {
+        _current->copyOut(hostPtr, count, offset);
+    }
+
+#ifdef __CUDACC__
+    __host__ void fill(T value) { _current->fill(value); }
+#endif
+
+    __host__ __device__ bool isDev() const { return _isDev; }
+    __host__ __device__ T* data() const { return _current->data(); }
+    __host__ __device__ uint size() const { return _current->size(); }
+
+    __host__ __device__ T& operator[](size_t i) const
+    {
+#ifdef __CUDA_ARCH__
+        assert(_isDev);
+        return _dev[i];
+#else
+        assert(!_isDev);
+        return _host[i];
+#endif
+    }
+
+    __host__ operator GpopArrayDevHandle<T>() const
+    {
+        assert(_isDev);
+        return _dev;
+    }
+
+    __host__ operator GpopArrayHostHandle<T>() const
+    {
+        assert(!_isDev);
+        return _host;
+    }
+
+    GpopArrayDyn(const GpopArrayDyn&) = delete;
+    GpopArrayDyn& operator=(const GpopArrayDyn&) = delete;
+
+private:
+    GpopArrayHost<T> _host;
+    GpopArrayDev<T> _dev;
+    IGpopArray<T>* _current = &_host;
+    bool _isDev = false;
 };
 
 template <typename T, unsigned N> struct GpopVectorCustom {
@@ -225,8 +357,8 @@ template <typename T, unsigned N, unsigned M> struct GpopMatrixCustom {
 };
 using GpopMatrix = GpopMatrixCustom<double, 3, 3>;
 
-__host__ inline void mul(cublasHandle_t handle, GpopArrayDev<GpopMatrix> A,
-    GpopArrayDev<GpopMatrix> B, GpopArrayDev<GpopMatrix> out, bool transposeA = false,
+__host__ inline void mul(cublasHandle_t handle, GpopArrayDevHandle<GpopMatrix> A,
+    GpopArrayDevHandle<GpopMatrix> B, GpopArrayDevHandle<GpopMatrix> out, bool transposeA = false,
     bool transposeB = false)
 {
     assert(A.ptr && B.ptr && out.ptr);
@@ -244,13 +376,12 @@ __host__ inline void mul(cublasHandle_t handle, GpopArrayDev<GpopMatrix> A,
 
     cublasErrchk(cublasDgemmStridedBatched(handle, transposeA ? CUBLAS_OP_T : CUBLAS_OP_N,
         transposeB ? CUBLAS_OP_T : CUBLAS_OP_N, 3, 3, 3, &alpha,
-        reinterpret_cast<const double*>(A.ptr), 3, strideA,
-        reinterpret_cast<const double*>(B.ptr), 3, strideB, &beta,
-        reinterpret_cast<double*>(out.ptr), 3, 9, batchCount));
+        reinterpret_cast<const double*>(A.ptr), 3, strideA, reinterpret_cast<const double*>(B.ptr),
+        3, strideB, &beta, reinterpret_cast<double*>(out.ptr), 3, 9, batchCount));
 }
 
-__host__ inline void mul(cublasHandle_t handle, GpopArrayDev<GpopMatrix> A,
-    GpopArrayDev<GpopVector> x, GpopArrayDev<GpopVector> out, bool transposeA = false,
+__host__ inline void mul(cublasHandle_t handle, GpopArrayDevHandle<GpopMatrix> A,
+    GpopArrayDevHandle<GpopVector> x, GpopArrayDevHandle<GpopVector> out, bool transposeA = false,
     int outStride = 1)
 {
     assert(A.ptr && x.ptr && out.ptr);

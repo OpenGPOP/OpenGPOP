@@ -46,13 +46,13 @@ TEST_F(ForceModelTest, SameResultsForAllSatellites)
     PerturbationGenerator perturbationGenerator(epochPositionHost, epochVelocityHost);
     const int numSatellites = 8;
     const double stepSize = 30.0;
-    GpopArray<GpopVector> devPositions;
-    GpopArray<GpopVector> devVelocities;
+    GpopArrayDev<GpopVector> devPositions;
+    GpopArrayDev<GpopVector> devVelocities;
     perturbationGenerator.generatePerturbedSatellites(
         numSatellites, 0.0, devPositions, devVelocities, nullptr, nullptr);
 
-    GpopArray<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix;
-    devAccelerationMatrix.allocDev(numSatellites);
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix;
+    devAccelerationMatrix.alloc(numSatellites);
 
     FullPerturbationParameters params;
     params.StartTimeUTC.Year = 2015;
@@ -71,14 +71,15 @@ TEST_F(ForceModelTest, SameResultsForAllSatellites)
     forceModel.ComputePropagationAcceleration(
         devPositions, devVelocities, devAccelerationMatrix, 0, 0);
 
-    devAccelerationMatrix.moveToHost();
+    GpopArrayHost<GpopMatrixCustom<double, 3, 9>> hostAccelerationMatrix;
+    devAccelerationMatrix.cloneTo(hostAccelerationMatrix);
 
     for (int sat = 1; sat < numSatellites; sat++) {
-        EXPECT_EQ(devAccelerationMatrix[sat](0, 0), devAccelerationMatrix[0](0, 0))
+        EXPECT_EQ(hostAccelerationMatrix[sat](0, 0), hostAccelerationMatrix[0](0, 0))
             << "sat num: " << sat;
-        EXPECT_EQ(devAccelerationMatrix[sat](1, 0), devAccelerationMatrix[0](1, 0))
+        EXPECT_EQ(hostAccelerationMatrix[sat](1, 0), hostAccelerationMatrix[0](1, 0))
             << "sat num: " << sat;
-        EXPECT_EQ(devAccelerationMatrix[sat](2, 0), devAccelerationMatrix[0](2, 0))
+        EXPECT_EQ(hostAccelerationMatrix[sat](2, 0), hostAccelerationMatrix[0](2, 0))
             << "sat num: " << sat;
     }
 }

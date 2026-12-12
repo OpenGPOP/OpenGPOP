@@ -17,8 +17,9 @@
 #include "gpu_startup/device/copy_prev_state.cuh"
 #include <cuda_runtime.h>
 
-__global__ void CopyPrevStateKernel(GpopArrayDev<GpopMatrixCustom<double, 3, 9>> positionMatrix,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> velocityMatrix, uint numSatellites, int step)
+__global__ void CopyPrevStateKernel(
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> positionMatrix,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> velocityMatrix, uint numSatellites, int step)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= numSatellites)

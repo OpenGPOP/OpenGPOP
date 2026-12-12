@@ -19,8 +19,8 @@
 #include <curand_kernel.h>
 
 __global__ void createSatellitesKernel(int numSatellites, GpopVector* epochPosition,
-    GpopVector* epochVelocity, GpopArrayDev<GpopVector> positions,
-    GpopArrayDev<GpopVector> velocities, double perturbationStrength, uint seed)
+    GpopVector* epochVelocity, GpopArrayDevHandle<GpopVector> positions,
+    GpopArrayDevHandle<GpopVector> velocities, double perturbationStrength, uint seed)
 {
     int idx = threadIdx.x + blockIdx.x * blockDim.x;
     if (idx >= numSatellites)
@@ -37,8 +37,9 @@ __global__ void createSatellitesKernel(int numSatellites, GpopVector* epochPosit
 }
 
 void PerturbationGenerator::generatePerturbedSatellites(int numSatellites,
-    double perturbationStrength, GpopArray<GpopVector>& positions, GpopArray<GpopVector>& velocities,
-    const GpopVector* objectPosition, const GpopVector* objectVelocity)
+    double perturbationStrength, GpopArrayDev<GpopVector>& positions,
+    GpopArrayDev<GpopVector>& velocities, const GpopVector* objectPosition,
+    const GpopVector* objectVelocity)
 {
     uint totalCount = numSatellites;
     if (objectPosition != nullptr && objectVelocity != nullptr) {
@@ -48,8 +49,8 @@ void PerturbationGenerator::generatePerturbedSatellites(int numSatellites,
     GpopStruct<GpopVector> epochPosition(epochPositionHost);
     GpopStruct<GpopVector> epochVelocity(epochVelocityHost);
 
-    positions.allocDev(totalCount);
-    velocities.allocDev(totalCount);
+    positions.alloc(totalCount);
+    velocities.alloc(totalCount);
 
     int blockSize = 256;
     int numBlocks = (numSatellites + blockSize - 1) / blockSize;

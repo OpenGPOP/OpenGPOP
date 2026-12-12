@@ -30,31 +30,31 @@ private:
     Predictor _predictor;
     FullStartupData _startupData;
     uint _numSatellites;
-    GpopArrayDev<GpopVector> _positions;
-    GpopArrayDev<GpopVector> _velocities;
-    GpopArray<GpopVector> _smallS;
-    GpopArray<GpopVector> _prevSmallS;
-    GpopArray<GpopVector> _bigS;
+    GpopArrayDevHandle<GpopVector> _positions;
+    GpopArrayDevHandle<GpopVector> _velocities;
+    GpopArrayDev<GpopVector> _smallS;
+    GpopArrayDev<GpopVector> _prevSmallS;
+    GpopArrayDev<GpopVector> _bigS;
     uint _stepNumber = 1;
     double _timeStep;
     IForceModel& _forceModel;
     FullPerturbationParameters* _forceModelParams;
     cublasHandle_t* _cublasHandle;
     int _numCorrections;
-    GpopArray<GpopVector> _tempSum1;
-    GpopArray<GpopVector> _tempSum2;
+    GpopArrayDev<GpopVector> _tempSum1;
+    GpopArrayDev<GpopVector> _tempSum2;
     int _maxSteps;
 
     void Correct();
 
 public:
-    GpuPropagator(GpopArrayDev<GpopVector> epochPositions, GpopArrayDev<GpopVector> epochVelocities,
-        uint numSatellites, cublasHandle_t* cublasHandle, double timeStep,
-        FullPerturbationParameters* params, IForceModel& forceModel, int maxSteps,
-        int numCorrections = 7);
+    GpuPropagator(GpopArrayDevHandle<GpopVector> epochPositions,
+        GpopArrayDevHandle<GpopVector> epochVelocities, uint numSatellites,
+        cublasHandle_t* cublasHandle, double timeStep, FullPerturbationParameters* params,
+        IForceModel& forceModel, int maxSteps, int numCorrections = 7);
 
     void Step(GpopVector* hostPositions = nullptr, GpopVector* hostVelocities = nullptr,
-        GpopArrayDev<GpopVector> devAccelerationVector = { });
+        GpopArrayDevHandle<GpopVector> devAccelerationVector = { });
     void CopyStateToHost(GpopVector* hostPositions, GpopVector* hostVelocities) const;
     ~GpuPropagator() = default;
 };

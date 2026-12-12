@@ -21,15 +21,15 @@
 #include "types/Memory.hpp"
 
 struct Arrays3D {
-    GpopArray<double> x;
-    GpopArray<double> y;
-    GpopArray<double> z;
+    GpopArrayDev<double> x;
+    GpopArrayDev<double> y;
+    GpopArrayDev<double> z;
 
     void allocDev(size_t N)
     {
-        x.allocDev(N);
-        y.allocDev(N);
-        z.allocDev(N);
+        x.alloc(N);
+        y.alloc(N);
+        z.alloc(N);
     }
 };
 
@@ -58,10 +58,10 @@ struct Objects {
 };
 
 struct ApproachParameters {
-    GpopArray<unsigned> closestSteps;
-    GpopArray<double> closestDistances;
-    GpopArray<GpopVector> closestPositionsA;
-    GpopArray<GpopVector> closestPositionsB;
+    GpopArrayDev<unsigned> closestSteps;
+    GpopArrayDev<double> closestDistances;
+    GpopArrayDev<GpopVector> closestPositionsA;
+    GpopArrayDev<GpopVector> closestPositionsB;
 
     Objects closest;
     Objects before;
@@ -69,10 +69,10 @@ struct ApproachParameters {
 
     void allocDev(unsigned pairNum)
     {
-        closestSteps.allocDev(pairNum);
-        closestDistances.allocDev(pairNum);
-        closestPositionsA.allocDev(pairNum);
-        closestPositionsB.allocDev(pairNum);
+        closestSteps.alloc(pairNum);
+        closestDistances.alloc(pairNum);
+        closestPositionsA.alloc(pairNum);
+        closestPositionsB.alloc(pairNum);
 
         closest.allocDev(pairNum);
         before.allocDev(pairNum);
@@ -91,10 +91,10 @@ struct Approach {
 class ClosestApproachData {
     friend class ClosestApproach;
 
-    GpopArray<double> _distances;
-    GpopArray<double> _times;
-    GpopArray<GpopVector> _positionsA;
-    GpopArray<GpopVector> _positionsB;
+    GpopArrayHost<double> _distances;
+    GpopArrayHost<double> _times;
+    GpopArrayHost<GpopVector> _positionsA;
+    GpopArrayHost<GpopVector> _positionsB;
     PartitionParameters _partParams;
 
 public:

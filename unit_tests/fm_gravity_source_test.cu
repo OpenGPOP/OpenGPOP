@@ -114,12 +114,12 @@ TEST_F(GravitySourceTest, ComputeAccelerationOneByOne)
     GravitySource gravity(&cublasHandle, 1, &timePoints, dfFiles);
     gravity.Initialize();
 
-    GpopArray<GpopVector> devPosition;
-    GpopArray<GpopVector> devVelocity;
-    GpopArray<GpopVector> out;
-    devPosition.allocDev(1);
-    devVelocity.allocDev(1);
-    out.allocDev(1);
+    GpopArrayDev<GpopVector> devPosition;
+    GpopArrayDev<GpopVector> devVelocity;
+    GpopArrayDev<GpopVector> out;
+    devPosition.alloc(1);
+    devVelocity.alloc(1);
+    out.alloc(1);
 
     int stepNum = 0;
     int outStride = 1;
@@ -149,12 +149,12 @@ TEST_F(GravitySourceTest, ComputeAccelerationBatched)
     GravitySource gravity(&cublasHandle, numEntities, &timePoints, dfFiles);
     gravity.Initialize();
 
-    GpopArray<GpopVector> devPosition;
-    GpopArray<GpopVector> devVelocity;
-    GpopArray<GpopVector> out;
-    devPosition.allocDev(numEntities);
-    devVelocity.allocDev(numEntities);
-    out.allocDev(numEntities);
+    GpopArrayDev<GpopVector> devPosition;
+    GpopArrayDev<GpopVector> devVelocity;
+    GpopArrayDev<GpopVector> out;
+    devPosition.alloc(numEntities);
+    devVelocity.alloc(numEntities);
+    out.alloc(numEntities);
 
     devPosition.copyIn(positions, numEntities);
     devVelocity.fill(GpopVector { { 0.0, 0.0, 0.0 } });
@@ -166,13 +166,14 @@ TEST_F(GravitySourceTest, ComputeAccelerationBatched)
     EXPECT_CALL(timePoints, GetParametersDev(stepNum)).Times(1);
     gravity.ComputeAcceleration(devPosition, devVelocity, stepNum, out, outStride);
 
-    out.moveToHost();
+    GpopArrayHost<GpopVector> hostOut;
+    out.cloneTo(hostOut);
 
     double tolerance = 1e-10;
     for (int i = 0; i < numEntities; ++i) {
         int idx = i * 3;
-        EXPECT_NEAR(out[i](0), expAccels[idx + 0], tolerance);
-        EXPECT_NEAR(out[i](1), expAccels[idx + 1], tolerance);
-        EXPECT_NEAR(out[i](2), expAccels[idx + 2], tolerance);
+        EXPECT_NEAR(hostOut[i](0), expAccels[idx + 0], tolerance);
+        EXPECT_NEAR(hostOut[i](1), expAccels[idx + 1], tolerance);
+        EXPECT_NEAR(hostOut[i](2), expAccels[idx + 2], tolerance);
     }
 }

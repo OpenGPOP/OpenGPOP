@@ -63,15 +63,15 @@ void ClosestApproach::Initialize(const std::vector<std::array<double, 3>>& posit
         std::exit(EXIT_FAILURE);
     }
 
-    _partitionParams.host.setIds.moveToDev();
-    _partitionParams.host.setOffsets.moveToDev();
-    _partitionParams.host.numHigherIds.moveToDev();
-    _partitionParams.host.mapOffsets.moveToDev();
+    _partitionParams.host.setIds.makeDev();
+    _partitionParams.host.setOffsets.makeDev();
+    _partitionParams.host.numHigherIds.makeDev();
+    _partitionParams.host.mapOffsets.makeDev();
     _partitionParams.copyToDev();
 
     // Allocate device memory and copy position and velocity data
-    _positions.allocDev(positions.size());
-    _velocities.allocDev(velocities.size());
+    _positions.alloc(positions.size());
+    _velocities.alloc(velocities.size());
     _positions.copyIn(positions.data(), _positions.size());
     _velocities.copyIn(velocities.data(), _velocities.size());
 
@@ -85,10 +85,10 @@ void ClosestApproach::Initialize(const std::vector<std::array<double, 3>>& posit
     _approachParams.copyToDev();
 
     // Allocate memory for the last step's positions, velocities and accelerations
-    _accelerations.allocDev(_numEntities);
-    _lastPositions.allocDev(_numEntities);
-    _lastVelocities.allocDev(_numEntities);
-    _lastAccelerations.allocDev(_numEntities);
+    _accelerations.alloc(_numEntities);
+    _lastPositions.alloc(_numEntities);
+    _lastVelocities.alloc(_numEntities);
+    _lastAccelerations.alloc(_numEntities);
 }
 
 void ClosestApproach::Propagate(int numSteps, bool verbose)
@@ -126,8 +126,8 @@ void ClosestApproach::FindClosest(ClosestApproachData& closestApproaches)
 {
     assert(_totalNumSteps > 0); // Ensure that Propagate has been called
 
-    GpopArray<double> closestTimes;
-    closestTimes.allocDev(_partitionParams.host.numPairs);
+    GpopArrayDev<double> closestTimes;
+    closestTimes.alloc(_partitionParams.host.numPairs);
 
     int threadsPerBlock = 256;
     int blockCount = _partitionParams.host.numPairs / threadsPerBlock + 1;
@@ -137,23 +137,16 @@ void ClosestApproach::FindClosest(ClosestApproachData& closestApproaches)
     gpuErrchk(cudaDeviceSynchronize());
 
     // Copy the closest distances back to the host
-    GpopArray<double>::clone(closestTimes, closestApproaches._times, false);
-    GpopArray<double>::clone(
-        _approachParams.host.closestDistances, closestApproaches._distances, false);
-    GpopArray<GpopVector>::clone(
-        _approachParams.host.closestPositionsA, closestApproaches._positionsA, false);
-    GpopArray<GpopVector>::clone(
-        _approachParams.host.closestPositionsB, closestApproaches._positionsB, false);
+    closestTimes.cloneTo(closestApproaches._times);
+    _approachParams.host.closestDistances.cloneTo(closestApproaches._distances);
+    _approachParams.host.closestPositionsA.cloneTo(closestApproaches._positionsA);
+    _approachParams.host.closestPositionsB.cloneTo(closestApproaches._positionsB);
 
     // Make a deep copy of the host partition parameters to return with the results
     closestApproaches._partParams.numSets = _partitionParams.host.numSets;
     closestApproaches._partParams.numPairs = _partitionParams.host.numPairs;
-    GpopArray<unsigned>::clone(
-        _partitionParams.host.setIds, closestApproaches._partParams.setIds, false);
-    GpopArray<unsigned>::clone(
-        _partitionParams.host.setOffsets, closestApproaches._partParams.setOffsets, false);
-    GpopArray<unsigned>::clone(
-        _partitionParams.host.numHigherIds, closestApproaches._partParams.numHigherIds, false);
-    GpopArray<unsigned>::clone(
-        _partitionParams.host.mapOffsets, closestApproaches._partParams.mapOffsets, false);
+    _partitionParams.host.setIds.cloneTo(closestApproaches._partParams.setIds);
+    _partitionParams.host.setOffsets.cloneTo(closestApproaches._partParams.setOffsets);
+    _partitionParams.host.numHigherIds.cloneTo(closestApproaches._partParams.numHigherIds);
+    _partitionParams.host.mapOffsets.cloneTo(closestApproaches._partParams.mapOffsets);
 }

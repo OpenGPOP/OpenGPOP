@@ -31,11 +31,11 @@ void ForceModel::PreInitialize()
 
     // Allocate memory for summation matrix
     auto sourcesNum = _accelerationSources.size();
-    _accelerations.allocDev(sourcesNum * _numEntities);
+    _accelerations.alloc(sourcesNum * _numEntities);
     _accelerations.fill(GpopVector { { 0.0, 0.0, 0.0 } });
 
     // Setup the ones vector for acceleration source summation
-    _onesVector.allocDev(sourcesNum);
+    _onesVector.alloc(sourcesNum);
     _onesVector.fill(1.0);
 }
 
@@ -51,9 +51,9 @@ void ForceModel::InitializePropagation(int beforeEpoch, int afterEpoch)
     _timePoints.CalculateParameters(arrayLength, false, beforeEpoch);
 }
 
-void ForceModel::ComputeGenerationAcceleration(GpopArrayDev<GpopVector> devPosition,
-    GpopArrayDev<GpopVector> devVelocity, GpopArrayDev<GpopMatrixCustom<double, 3, 10>> devKMatrix,
-    int stepNum, int kIndex)
+void ForceModel::ComputeGenerationAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
+    GpopArrayDevHandle<GpopVector> devVelocity,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 10>> devKMatrix, int stepNum, int kIndex)
 {
     if (kIndex < 0 || kIndex >= CFMConst::rk8StepCount) {
         fprintf(stderr, "kIndex must be between 0 and %d", CFMConst::rk8StepCount - 1);
@@ -70,7 +70,7 @@ void ForceModel::ComputeGenerationAcceleration(GpopArrayDev<GpopVector> devPosit
     auto sourcesNum = _accelerationSources.size();
     for (const auto& source : _accelerationSources) {
         source->ComputeAcceleration(devPosition, devVelocity, arrayIndex,
-            GpopArrayDev<GpopVector> { devSumTempPointer, _numEntities }, sourcesNum);
+            GpopArrayDevHandle<GpopVector> { devSumTempPointer, _numEntities }, sourcesNum);
         devSumTempPointer += 1;
     }
 
@@ -85,16 +85,16 @@ void ForceModel::ComputeGenerationAcceleration(GpopArrayDev<GpopVector> devPosit
     gpuErrchk(cudaDeviceSynchronize());
 }
 
-void ForceModel::ComputePropagationAcceleration(GpopArrayDev<GpopVector> devPosition,
-    GpopArrayDev<GpopVector> devVelocity,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devAcceleration, int stepNum,
+void ForceModel::ComputePropagationAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
+    GpopArrayDevHandle<GpopVector> devVelocity,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> devAcceleration, int stepNum,
     int returnColumnIndex)
 {
     GpopVector* devSumTempPointer = _accelerations.data();
     auto sourcesNum = _accelerationSources.size();
     for (const auto& source : _accelerationSources) {
         source->ComputeAcceleration(devPosition, devVelocity, stepNum,
-            GpopArrayDev<GpopVector> { devSumTempPointer, _numEntities }, sourcesNum);
+            GpopArrayDevHandle<GpopVector> { devSumTempPointer, _numEntities }, sourcesNum);
         devSumTempPointer += 1;
     }
 

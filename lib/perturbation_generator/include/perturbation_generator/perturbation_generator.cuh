@@ -37,6 +37,6 @@ public:
     // In the object pointers are not null, they will be added to the end of the perturbed
     // satellites. If they are null, the perturbed satellites will be generated without them.
     void generatePerturbedSatellites(int numSatellites, double perturbationStrength,
-        GpopArray<GpopVector>& positions, GpopArray<GpopVector>& velocities,
+        GpopArrayDev<GpopVector>& positions, GpopArrayDev<GpopVector>& velocities,
         const GpopVector* objectPosition = nullptr, const GpopVector* objectVelocity = nullptr);
 };

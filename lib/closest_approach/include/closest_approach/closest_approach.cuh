@@ -28,13 +28,14 @@
 #include <vector>
 
 __global__ void UpdateClosestApproachKernel(PartitionParameters* partitionParams,
-    GpopArrayDev<GpopVector> pos, GpopArrayDev<GpopVector> vel, GpopArrayDev<GpopVector> acc,
-    GpopArrayDev<GpopVector> lastPos, GpopArrayDev<GpopVector> lastVel,
-    GpopArrayDev<GpopVector> lastAcc, ApproachParameters* ap, unsigned stepNum);
+    GpopArrayDevHandle<GpopVector> pos, GpopArrayDevHandle<GpopVector> vel,
+    GpopArrayDevHandle<GpopVector> acc, GpopArrayDevHandle<GpopVector> lastPos,
+    GpopArrayDevHandle<GpopVector> lastVel, GpopArrayDevHandle<GpopVector> lastAcc,
+    ApproachParameters* ap, unsigned stepNum);
 
 __global__ void CalculateClosestApproachesKernel(PartitionParameters* partitionParams,
     ApproachParameters* appParams, double stepSize, unsigned totalSteps,
-    GpopArrayDev<double> closestTimes);
+    GpopArrayDevHandle<double> closestTimes);
 
 class ClosestApproach {
 public:
@@ -74,13 +75,13 @@ private:
     double _lastNumSteps = 0;
 
     unsigned _numEntities = 0;
-    GpopArray<GpopVector> _positions;
-    GpopArray<GpopVector> _velocities;
-    GpopArray<GpopVector> _accelerations;
+    GpopArrayDev<GpopVector> _positions;
+    GpopArrayDev<GpopVector> _velocities;
+    GpopArrayDev<GpopVector> _accelerations;
 
-    GpopArray<GpopVector> _lastPositions;
-    GpopArray<GpopVector> _lastVelocities;
-    GpopArray<GpopVector> _lastAccelerations;
+    GpopArrayDev<GpopVector> _lastPositions;
+    GpopArrayDev<GpopVector> _lastVelocities;
+    GpopArrayDev<GpopVector> _lastAccelerations;
 
     IForceModel& _forceModel;
 

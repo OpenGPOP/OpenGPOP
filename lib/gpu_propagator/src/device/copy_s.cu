@@ -16,9 +16,10 @@
 
 #include "gpu_propagator/device/copy_s.cuh"
 
-__global__ void CopySKernel(GpopArrayDev<GpopVector> smallS, GpopArrayDev<GpopVector> bigS,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> smallSMatrix,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> bigSMatrix, uint numSatellites)
+__global__ void CopySKernel(GpopArrayDevHandle<GpopVector> smallS,
+    GpopArrayDevHandle<GpopVector> bigS,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> smallSMatrix,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> bigSMatrix, uint numSatellites)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= numSatellites) {

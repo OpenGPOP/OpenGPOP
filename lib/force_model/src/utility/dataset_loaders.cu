@@ -80,10 +80,10 @@ void LoadNutationData(const std::string& filepath, NutationTables& dataset)
         }
     }
 
-    dataset.j0.allocHost(j0.size());
-    dataset.j1.allocHost(j1.size());
-    std::memcpy(dataset.j0.data(), j0.data(), j0.size() * sizeof(NutationTerm));
-    std::memcpy(dataset.j1.data(), j1.data(), j1.size() * sizeof(NutationTerm));
+    dataset.j0.alloc(j0.size());
+    dataset.j1.alloc(j1.size());
+    dataset.j0.copyIn(j0.data(), j0.size());
+    dataset.j1.copyIn(j1.data(), j1.size());
 }
 
 void LoadEOPData(const std::string& filepath, EOPDataset& dataset)
@@ -112,7 +112,7 @@ void LoadEOPData(const std::string& filepath, EOPDataset& dataset)
         valid_line_count++;
     }
 
-    dataset.records.allocHost(valid_line_count);
+    dataset.records.alloc(valid_line_count);
 
     // Second pass: extract the data using fixed-width substring parsing
     file.clear();
@@ -181,8 +181,8 @@ void LoadLeapSeconds(const std::string& filepath, LeapSecondDataset& dataset)
 
     // Allocate arrays in the struct
     dataset.size = valid_line_count;
-    dataset.mjd_utc.allocHost(valid_line_count);
-    dataset.leap_seconds.allocHost(valid_line_count);
+    dataset.mjd_utc.alloc(valid_line_count);
+    dataset.leap_seconds.alloc(valid_line_count);
 
     // Second pass: Extract the data
     file.clear();
@@ -269,20 +269,20 @@ void LoadGravityModel(const std::string& filepath, GravityDataset& dataset)
 
     // 2. Allocate Arrays
     size_t totalElements = TRI_SIZE(dataset.N);
-    dataset.Cnm.allocHost(totalElements);
-    dataset.Snm.allocHost(totalElements);
-    dataset.is_gfct.allocHost(totalElements);
-    dataset.trnd_C.allocHost(totalElements);
-    dataset.acos1_C.allocHost(totalElements);
-    dataset.asin1_C.allocHost(totalElements);
-    dataset.acos05_C.allocHost(totalElements);
-    dataset.asin05_C.allocHost(totalElements);
-    dataset.trnd_S.allocHost(totalElements);
-    dataset.acos1_S.allocHost(totalElements);
-    dataset.asin1_S.allocHost(totalElements);
-    dataset.acos05_S.allocHost(totalElements);
-    dataset.asin05_S.allocHost(totalElements);
-    dataset.t0_mjd.allocHost(totalElements);
+    dataset.Cnm.alloc(totalElements);
+    dataset.Snm.alloc(totalElements);
+    dataset.is_gfct.alloc(totalElements);
+    dataset.trnd_C.alloc(totalElements);
+    dataset.acos1_C.alloc(totalElements);
+    dataset.asin1_C.alloc(totalElements);
+    dataset.acos05_C.alloc(totalElements);
+    dataset.asin05_C.alloc(totalElements);
+    dataset.trnd_S.alloc(totalElements);
+    dataset.acos1_S.alloc(totalElements);
+    dataset.asin1_S.alloc(totalElements);
+    dataset.acos05_S.alloc(totalElements);
+    dataset.asin05_S.alloc(totalElements);
+    dataset.t0_mjd.alloc(totalElements);
 
     // 3. Parse Data Lines
     bool firstDataLine = true;

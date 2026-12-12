@@ -19,7 +19,8 @@
 #include "types/Memory.hpp"
 #include <cuda_runtime.h>
 
-__global__ void ResetTempVectorsKernel(GpopArrayDev<GpopVector> temp_x,
-    GpopArrayDev<GpopVector> temp_v, GpopArrayDev<GpopMatrixCustom<double, 3, 9>> positionMatrix,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> velocityMatrix,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 10>> kx, uint numSatellites, int step, int k);
+__global__ void ResetTempVectorsKernel(GpopArrayDevHandle<GpopVector> temp_x,
+    GpopArrayDevHandle<GpopVector> temp_v,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> positionMatrix,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> velocityMatrix,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 10>> kx, uint numSatellites, int step, int k);

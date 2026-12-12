@@ -61,7 +61,7 @@ __host__ __device__ void ComputeFTable(double t, double* F);
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
 __host__ __device__ double CalculateDelta(
-    double* F, int table_size, GpopArray<NutationTerm>& terms);
+    double* F, int table_size, GpopArrayDyn<NutationTerm>& terms);
 
 // Creates four rotation matrices, as per the IAU 2006/2000A precession-nutation model, which
 // multiplied produce the Q(t) matrix, accounting for bias, precession and nutation. It uses the

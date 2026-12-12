@@ -34,12 +34,12 @@ __global__ void PopulatePbarDiagonalKernel(GravityDataset* dataset, int numEntit
 // Computes the table of normalized derived Legendre polynomials (Pbar)
 // Run with numEntities * N threads.
 __global__ void ComputePbarKernel(
-    GravityDataset* dataset, GpopArrayDev<GpopVector> positions, int numEntities);
+    GravityDataset* dataset, GpopArrayDevHandle<GpopVector> positions, int numEntities);
 
 // Computes the Cm_bar and Sm_bar tables
 // Run with numEntities threads.
 __global__ void ComputeCmSmKernel(
-    GravityDataset* dataset, GpopArrayDev<GpopVector> positions, int numEntities);
+    GravityDataset* dataset, GpopArrayDevHandle<GpopVector> positions, int numEntities);
 
 // Prepares summation elements for Gn, Hn, Jn, and Kn (eq. 4-11)
 // Run with numEntities * TRIANGULAR_SIZE(N) threads.
@@ -48,12 +48,13 @@ __global__ void PrepareMSumKernel(GravityDataset* dataset, int numEntities, doub
 // Prepares summation elements for G, H, J, and K (eq. 4-12)
 // Run with numEntities threads.
 __global__ void PrepareNSumKernel(
-    GravityDataset* dataset, GpopArrayDev<GpopVector> positions, int numEntities);
+    GravityDataset* dataset, GpopArrayDevHandle<GpopVector> positions, int numEntities);
 
 // Calculates accelerations of the entities
 // Run with numEntities threads.
-__global__ void CalculateAcceleration(GravityDataset* dataset, GpopArrayDev<GpopVector> positions,
-    int numEntities, GpopArrayDev<GpopVector> outAccelerations);
+__global__ void CalculateAcceleration(GravityDataset* dataset,
+    GpopArrayDevHandle<GpopVector> positions, int numEntities,
+    GpopArrayDevHandle<GpopVector> outAccelerations);
 
 // Harmonic gravity acceleration
 //
@@ -73,8 +74,8 @@ public:
     }
 
     virtual void Initialize() override;
-    virtual void ComputeAcceleration(GpopArrayDev<GpopVector> devPosition,
-        GpopArrayDev<GpopVector> devVelocity, int stepNum, GpopArrayDev<GpopVector> out,
+    virtual void ComputeAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
+        GpopArrayDevHandle<GpopVector> devVelocity, int stepNum, GpopArrayDevHandle<GpopVector> out,
         int outStride) override;
 
 private:
@@ -85,8 +86,8 @@ private:
 
     GpopStruct<GravityDataset> _dataset;
 
-    GpopArray<GpopVector> _positionInITRS;
-    GpopArray<GpopVector> _accelerationInITRS;
+    GpopArrayDev<GpopVector> _positionInITRS;
+    GpopArrayDev<GpopVector> _accelerationInITRS;
 
     void SumM(double* devMjd);
     void SumN();

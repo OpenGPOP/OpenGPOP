@@ -26,16 +26,16 @@
 #include <cublas_v2.h>
 
 void GpuPropagator::Step(GpopVector* hostPositions, GpopVector* hostVelocities,
-    GpopArrayDev<GpopVector> devAccelerationVector)
+    GpopArrayDevHandle<GpopVector> devAccelerationVector)
 {
     if (_stepNumber == 1) {
         _startup.Startup(_startupData);
 
-        _smallS.allocDev(_numSatellites);
-        _bigS.allocDev(_numSatellites);
-        _prevSmallS.allocDev(_numSatellites);
-        _tempSum1.allocDev(_numSatellites);
-        _tempSum2.allocDev(_numSatellites);
+        _smallS.alloc(_numSatellites);
+        _bigS.alloc(_numSatellites);
+        _prevSmallS.alloc(_numSatellites);
+        _tempSum1.alloc(_numSatellites);
+        _tempSum2.alloc(_numSatellites);
 
         CopySKernel<<<(_numSatellites + 255) / 256, 256>>>(
             _smallS, _bigS, _startupData.devSmallS, _startupData.devBigS, _numSatellites);
@@ -123,10 +123,10 @@ void GpuPropagator::Correct()
     }
 }
 
-GpuPropagator::GpuPropagator(GpopArrayDev<GpopVector> epochPositions,
-    GpopArrayDev<GpopVector> epochVelocities, uint numSatellites, cublasHandle_t* cublasHandle,
-    double timeStep, FullPerturbationParameters* params, IForceModel& forceModel, int maxSteps,
-    int numCorrections)
+GpuPropagator::GpuPropagator(GpopArrayDevHandle<GpopVector> epochPositions,
+    GpopArrayDevHandle<GpopVector> epochVelocities, uint numSatellites,
+    cublasHandle_t* cublasHandle, double timeStep, FullPerturbationParameters* params,
+    IForceModel& forceModel, int maxSteps, int numCorrections)
     : _startup(epochPositions, epochVelocities, numSatellites, cublasHandle, timeStep, forceModel,
           maxSteps, numCorrections)
     , _predictor(forceModel, cublasHandle, numSatellites, timeStep)

@@ -33,42 +33,42 @@ struct TimePointParameters {
     // International Terrestrial Reference System (ITRS) to Geocentric Celestial Reference System
     // (GCRS) transformation matrix. The inverse transformation (GCRS to ITRS) is the transpose of
     // this matrix, since it's orthogonal.
-    GpopArray<GpopMatrix> ITRS_to_GCRS;
-    GpopArray<double> mjd;
+    GpopArrayDev<GpopMatrix> ITRS_to_GCRS;
+    GpopArrayDev<double> mjd;
 
     TimePointParameters() { }
     TimePointParameters(uint N)
     {
-        ITRS_to_GCRS.allocDev(N);
-        mjd.allocDev(N);
+        ITRS_to_GCRS.alloc(N);
+        mjd.alloc(N);
     }
 };
 
 struct TimePointTempParameters {
     // 4 matrices, which multiplied give the Q(t) matrix
-    GpopArray<GpopMatrix> Q_R1;
-    GpopArray<GpopMatrix> Q_R2;
-    GpopArray<GpopMatrix> Q_R3;
-    GpopArray<GpopMatrix> Q_R4;
+    GpopArrayDev<GpopMatrix> Q_R1;
+    GpopArrayDev<GpopMatrix> Q_R2;
+    GpopArrayDev<GpopMatrix> Q_R3;
+    GpopArrayDev<GpopMatrix> Q_R4;
 
     // 3 matrices, which multiplied give the W(t) matrix
-    GpopArray<GpopMatrix> W_R1;
-    GpopArray<GpopMatrix> W_R2;
-    GpopArray<GpopMatrix> W_R3;
+    GpopArrayDev<GpopMatrix> W_R1;
+    GpopArrayDev<GpopMatrix> W_R2;
+    GpopArrayDev<GpopMatrix> W_R3;
 
     // The R(t) matrix
-    GpopArray<GpopMatrix> R;
+    GpopArrayDev<GpopMatrix> R;
 
     TimePointTempParameters(uint N)
     {
-        Q_R1.allocDev(N);
-        Q_R2.allocDev(N);
-        Q_R3.allocDev(N);
-        Q_R4.allocDev(N);
-        W_R1.allocDev(N);
-        W_R2.allocDev(N);
-        W_R3.allocDev(N);
-        R.allocDev(N);
+        Q_R1.alloc(N);
+        Q_R2.alloc(N);
+        Q_R3.alloc(N);
+        Q_R4.alloc(N);
+        W_R1.alloc(N);
+        W_R2.alloc(N);
+        W_R3.alloc(N);
+        R.alloc(N);
     }
 };
 
@@ -79,8 +79,8 @@ struct NutationTerm {
 };
 
 struct NutationTables {
-    GpopArray<NutationTerm> j0;
-    GpopArray<NutationTerm> j1;
+    GpopArrayDyn<NutationTerm> j0;
+    GpopArrayDyn<NutationTerm> j1;
 };
 
 struct NutationDataset {
@@ -97,7 +97,7 @@ struct EOPRecord {
 };
 
 struct EOPDataset {
-    GpopArray<EOPRecord> records;
+    GpopArrayDyn<EOPRecord> records;
     size_t size = 0;
 
     // Find records by MJD_UTC using binary search and perform linear interpolation.
@@ -157,8 +157,8 @@ struct EOPDataset {
 };
 
 struct LeapSecondDataset {
-    GpopArray<double> mjd_utc; // Array of MJD_UTC values when leap seconds occurred
-    GpopArray<double>
+    GpopArrayDyn<double> mjd_utc; // Array of MJD_UTC values when leap seconds occurred
+    GpopArrayDyn<double>
         leap_seconds; // Array of cumulative leap seconds corresponding to the MJD_UTC values
     size_t size; // Number of leap second entries
 
@@ -190,43 +190,43 @@ struct GravityDataset {
     double R; // Earth radius
 
     // Triangular tables of harmonic coefficients (of size TRIANGULAR_SIZE(N))
-    GpopArray<double> Cnm;
-    GpopArray<double> Snm;
-    GpopArray<bool> is_gfct;
-    GpopArray<double> trnd_C;
-    GpopArray<double> acos1_C;
-    GpopArray<double> asin1_C;
-    GpopArray<double> acos05_C;
-    GpopArray<double> asin05_C;
-    GpopArray<double> trnd_S;
-    GpopArray<double> acos1_S;
-    GpopArray<double> asin1_S;
-    GpopArray<double> acos05_S;
-    GpopArray<double> asin05_S;
-    GpopArray<double> t0_mjd;
+    GpopArrayDyn<double> Cnm;
+    GpopArrayDyn<double> Snm;
+    GpopArrayDyn<bool> is_gfct;
+    GpopArrayDyn<double> trnd_C;
+    GpopArrayDyn<double> acos1_C;
+    GpopArrayDyn<double> asin1_C;
+    GpopArrayDyn<double> acos05_C;
+    GpopArrayDyn<double> asin05_C;
+    GpopArrayDyn<double> trnd_S;
+    GpopArrayDyn<double> acos1_S;
+    GpopArrayDyn<double> asin1_S;
+    GpopArrayDyn<double> acos05_S;
+    GpopArrayDyn<double> asin05_S;
+    GpopArrayDyn<double> t0_mjd;
 
     // Sin and Cos values used for computation (eq. 3-18)
-    GpopArray<double> Cm_bar; // Linear, of size numEntities * (N - 1)
-    GpopArray<double> Sm_bar; // Linear, of size numEntities * (N - 1)
+    GpopArrayDev<double> Cm_bar; // Linear, of size numEntities * (N - 1)
+    GpopArrayDev<double> Sm_bar; // Linear, of size numEntities * (N - 1)
 
     // Tables of auxiliary coefficients
-    GpopArray<double> xi; // Triangular, of size TRIANGULAR_SIZE(N)
-    GpopArray<double> eta; // Triangular, of size TRIANGULAR_SIZE(N)
-    GpopArray<double> zeta; // Triangular, of size TRIANGULAR_SIZE(N)
-    GpopArray<double> delta; // Linear, of size N
+    GpopArrayDev<double> xi; // Triangular, of size TRIANGULAR_SIZE(N)
+    GpopArrayDev<double> eta; // Triangular, of size TRIANGULAR_SIZE(N)
+    GpopArrayDev<double> zeta; // Triangular, of size TRIANGULAR_SIZE(N)
+    GpopArrayDev<double> delta; // Linear, of size N
 
     // Values of the normalized derived Legendre functions
-    GpopArray<double> P_bar; // Triangular for each entity, of size TRIANGULAR_SIZE(N) * numEntities
+    GpopArrayDev<double> P_bar; // Triangular for each entity, of size TRIANGULAR_SIZE(N) * numEntities
 
     // Intermediate tables for calculating the acceleration (eq. 4-11, 4-12)
     // Size TRIANGULAR_SIZE(N) * numEntities
-    GpopArray<double> G;
-    GpopArray<double> H;
-    GpopArray<double> J;
-    GpopArray<double> K;
+    GpopArrayDev<double> G;
+    GpopArrayDev<double> H;
+    GpopArrayDev<double> J;
+    GpopArrayDev<double> K;
     // Size N * numEntities
-    GpopArray<double> G_temp;
-    GpopArray<double> H_temp;
-    GpopArray<double> J_temp;
-    GpopArray<double> K_temp;
+    GpopArrayDev<double> G_temp;
+    GpopArrayDev<double> H_temp;
+    GpopArrayDev<double> J_temp;
+    GpopArrayDev<double> K_temp;
 };

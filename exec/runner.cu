@@ -22,11 +22,11 @@ PropagationOutput propagate(const PropagationInput& input, const DatasetFilePath
     cublasErrchk(cublasCreate(&handle));
     ForceModel forceModel(&handle, input.positions.size(), stepSize, &parameters);
 
-    GpopArray<GpopVector> devPosition;
-    GpopArray<GpopVector> devVelocity;
+    GpopArrayDev<GpopVector> devPosition;
+    GpopArrayDev<GpopVector> devVelocity;
 
-    devPosition.allocDev(input.positions.size());
-    devVelocity.allocDev(input.velocities.size());
+    devPosition.alloc(input.positions.size());
+    devVelocity.alloc(input.velocities.size());
 
     devPosition.copyIn(input.positions.data(), input.positions.size());
     devVelocity.copyIn(input.velocities.data(), input.velocities.size());

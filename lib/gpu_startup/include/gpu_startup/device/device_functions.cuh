@@ -18,10 +18,11 @@
 
 #include "types/Memory.hpp"
 
-__global__ void MoveStateToMatrixKernel(GpopArrayDev<GpopVector> temp_x,
-    GpopArrayDev<GpopVector> temp_v, GpopArrayDev<GpopMatrixCustom<double, 3, 9>> positionMatrix,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> velocityMatrix, int columnIndex,
+__global__ void MoveStateToMatrixKernel(GpopArrayDevHandle<GpopVector> temp_x,
+    GpopArrayDevHandle<GpopVector> temp_v,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> positionMatrix,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> velocityMatrix, int columnIndex,
     uint numSatellites);
 
-__global__ void CopyTempToKKernel(GpopArrayDev<GpopVector> temp,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 10>> k, int columnIndex, uint numSatellites);
+__global__ void CopyTempToKKernel(GpopArrayDevHandle<GpopVector> temp,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 10>> k, int columnIndex, uint numSatellites);

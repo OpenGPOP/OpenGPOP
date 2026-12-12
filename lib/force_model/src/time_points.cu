@@ -26,7 +26,7 @@
 
 __global__ void TimePointParamsKernel(TimePointDatasets* datasets,
     TimePointTempParameters* tempParams, TimeData startTime, double stepSize, int arrayLength,
-    bool useMidpoints, int beforeEpoch, GpopArrayDev<double> mjd)
+    bool useMidpoints, int beforeEpoch, GpopArrayDevHandle<double> mjd)
 {
     int tIdx = blockIdx.x * blockDim.x + threadIdx.x;
     if (tIdx >= arrayLength)
@@ -57,8 +57,8 @@ __global__ void TimePointParamsKernel(TimePointDatasets* datasets,
 
     RefSysTrans::CreateQMatrixComponents(tempParams->Q_R1[tIdx], tempParams->Q_R2[tIdx],
         tempParams->Q_R3[tIdx], tempParams->Q_R4[tIdx], mjd_TT, datasets, F, &delta_psi, &eps_A);
-    RefSysTrans::CreateWMatrixComponents(tempParams->W_R1[tIdx], tempParams->W_R2[tIdx],
-        tempParams->W_R3[tIdx], mjd_TT, eop_record);
+    RefSysTrans::CreateWMatrixComponents(
+        tempParams->W_R1[tIdx], tempParams->W_R2[tIdx], tempParams->W_R3[tIdx], mjd_TT, eop_record);
     RefSysTrans::CreateRMatrix(tempParams->R[tIdx], mjd_UT1, mjd_TT, delta_psi, eps_A, F);
 }
 
@@ -67,22 +67,22 @@ void FMTimePoints::Initialize()
     // Read datasets and place them in device memory
     // Nutation in longitude
     DatasetLoaders::LoadNutationData(_dsFiles.nutationLon, _datasets.host.nutDataset.lon);
-    _datasets.host.nutDataset.lon.j0.moveToDev();
-    _datasets.host.nutDataset.lon.j1.moveToDev();
+    _datasets.host.nutDataset.lon.j0.makeDev();
+    _datasets.host.nutDataset.lon.j1.makeDev();
 
     // Nutation in obliquity
     DatasetLoaders::LoadNutationData(_dsFiles.nutationObl, _datasets.host.nutDataset.obl);
-    _datasets.host.nutDataset.obl.j0.moveToDev();
-    _datasets.host.nutDataset.obl.j1.moveToDev();
+    _datasets.host.nutDataset.obl.j0.makeDev();
+    _datasets.host.nutDataset.obl.j1.makeDev();
 
     // EOP
     DatasetLoaders::LoadEOPData(_dsFiles.eop, _datasets.host.eopDataset);
-    _datasets.host.eopDataset.records.moveToDev();
+    _datasets.host.eopDataset.records.makeDev();
 
     // Leap seconds
     DatasetLoaders::LoadLeapSeconds(_dsFiles.leapSeconds, _datasets.host.lsDataset);
-    _datasets.host.lsDataset.leap_seconds.moveToDev();
-    _datasets.host.lsDataset.mjd_utc.moveToDev();
+    _datasets.host.lsDataset.leap_seconds.makeDev();
+    _datasets.host.lsDataset.mjd_utc.makeDev();
 
     _datasets.copyToDev();
 }

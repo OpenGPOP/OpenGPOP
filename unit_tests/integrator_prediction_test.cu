@@ -36,17 +36,17 @@ TEST(Prediction, HandCalculation)
         double stepSize = 0.1;
         Poly7Accel accelFun;
 
-        GpopArray<GpopVector> devPosition;
-        GpopArray<GpopVector> devVelocity;
-        GpopArray<GpopVector> devSmallSVector;
-        GpopArray<GpopVector> devBigSVector;
-        GpopArray<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix;
+        GpopArrayDev<GpopVector> devPosition;
+        GpopArrayDev<GpopVector> devVelocity;
+        GpopArrayDev<GpopVector> devSmallSVector;
+        GpopArrayDev<GpopVector> devBigSVector;
+        GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix;
 
-        devPosition.allocDev(numSatellites);
-        devVelocity.allocDev(numSatellites);
-        devAccelerationMatrix.allocDev(numSatellites);
-        devSmallSVector.allocDev(numSatellites);
-        devBigSVector.allocDev(numSatellites);
+        devPosition.alloc(numSatellites);
+        devVelocity.alloc(numSatellites);
+        devAccelerationMatrix.alloc(numSatellites);
+        devSmallSVector.alloc(numSatellites);
+        devBigSVector.alloc(numSatellites);
 
         devPosition.copyIn(epochPosition, 1);
         devVelocity.copyIn(epochVelocity, 1);
@@ -54,8 +54,8 @@ TEST(Prediction, HandCalculation)
         devSmallSVector.copyIn(smallS, 1);
         devAccelerationMatrix.copyIn(accelerationMatrix, 1);
 
-        GpopArray<GpopMatrixCustom<double, 10, 9>> devA;
-        GpopArray<GpopMatrixCustom<double, 10, 9>> devB;
+        GpopArrayDev<GpopMatrixCustom<double, 10, 9>> devA;
+        GpopArrayDev<GpopMatrixCustom<double, 10, 9>> devB;
         gpu_constants::createCoefficients(devA, devB);
 
         MockForceModel forceModel(numSatellites, stepSize, accelFun);
@@ -76,15 +76,17 @@ TEST(Prediction, HandCalculation)
         };
         double expectedVelocity[3] = { 1.141666666666669, 1.141666666666669, 1.141666666666669 };
 
-        devPosition.moveToHost();
-        EXPECT_FLOAT_EQ(expectedPosition[0], devPosition[0](0));
-        EXPECT_FLOAT_EQ(expectedPosition[1], devPosition[0](1));
-        EXPECT_FLOAT_EQ(expectedPosition[2], devPosition[0](2));
+        GpopVector calculatedPosition;
+        devPosition.copyOut(&calculatedPosition, 1);
+        EXPECT_FLOAT_EQ(expectedPosition[0], calculatedPosition(0));
+        EXPECT_FLOAT_EQ(expectedPosition[1], calculatedPosition(1));
+        EXPECT_FLOAT_EQ(expectedPosition[2], calculatedPosition(2));
 
-        devVelocity.moveToHost();
-        EXPECT_DOUBLE_EQ(expectedVelocity[0], devVelocity[0](0));
-        EXPECT_DOUBLE_EQ(expectedVelocity[1], devVelocity[0](1));
-        EXPECT_DOUBLE_EQ(expectedVelocity[2], devVelocity[0](2));
+        GpopVector calculatedVelocity;
+        devVelocity.copyOut(&calculatedVelocity, 1);
+        EXPECT_DOUBLE_EQ(expectedVelocity[0], calculatedVelocity(0));
+        EXPECT_DOUBLE_EQ(expectedVelocity[1], calculatedVelocity(1));
+        EXPECT_DOUBLE_EQ(expectedVelocity[2], calculatedVelocity(2));
 
         cublasDestroy(cublas);
     }

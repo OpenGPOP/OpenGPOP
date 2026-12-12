@@ -17,11 +17,12 @@
 #include "gpu_startup/device/initialize_memory.cuh"
 #include <cuda_runtime.h>
 
-__global__ void initialize_memory(GpopArrayDev<GpopVector> positions,
-    GpopArrayDev<GpopVector> velocities,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> positionMatrix,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> velocityMatrix, GpopArrayDev<GpopVector> temp_x,
-    GpopArrayDev<GpopVector> temp_v, uint numSatellites)
+__global__ void initialize_memory(GpopArrayDevHandle<GpopVector> positions,
+    GpopArrayDevHandle<GpopVector> velocities,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> positionMatrix,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> velocityMatrix,
+    GpopArrayDevHandle<GpopVector> temp_x, GpopArrayDevHandle<GpopVector> temp_v,
+    uint numSatellites)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= numSatellites)

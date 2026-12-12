@@ -19,17 +19,18 @@
 #include "types/Memory.hpp"
 #include <cuda_runtime.h>
 
-__global__ void CopyStartupStateKernel(GpopArrayDev<GpopVector> positions,
-    GpopArrayDev<GpopVector> velocities,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> positionMatrix,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> velocityMatrix, int stepNum, uint numSatellites);
+__global__ void CopyStartupStateKernel(GpopArrayDevHandle<GpopVector> positions,
+    GpopArrayDevHandle<GpopVector> velocities,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> positionMatrix,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> velocityMatrix, int stepNum,
+    uint numSatellites);
 
-__global__ void FinalizeCorrectionKernel(GpopArrayDev<GpopVector> positions,
-    GpopArrayDev<GpopVector> velocities,
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> accelerationMatrix,
-    GpopArrayDev<GpopVector> smallS, GpopArrayDev<GpopVector> bigS,
-    GpopArrayDev<GpopMatrixCustom<double, 10, 9>> a,
-    GpopArrayDev<GpopMatrixCustom<double, 10, 9>> b, double timeStep, uint numSatellites);
+__global__ void FinalizeCorrectionKernel(GpopArrayDevHandle<GpopVector> positions,
+    GpopArrayDevHandle<GpopVector> velocities,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> accelerationMatrix,
+    GpopArrayDevHandle<GpopVector> smallS, GpopArrayDevHandle<GpopVector> bigS,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 10, 9>> a,
+    GpopArrayDevHandle<GpopMatrixCustom<double, 10, 9>> b, double timeStep, uint numSatellites);
 
-__global__ void MoveColumnToVectorKernel(GpopArrayDev<GpopMatrixCustom<double, 3, 9>> matrix,
-    GpopArrayDev<GpopVector> vector, int columnIndex, uint numSatellites);
+__global__ void MoveColumnToVectorKernel(GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> matrix,
+    GpopArrayDevHandle<GpopVector> vector, int columnIndex, uint numSatellites);

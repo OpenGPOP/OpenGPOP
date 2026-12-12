@@ -21,7 +21,7 @@
 
 __global__ void TimePointParamsKernel(TimePointDatasets* datasets,
     TimePointTempParameters* tempParams, TimeData startTime, double stepSize, int arrayLength,
-    bool useMidpoints, int beforeEpoch, GpopArrayDev<double> mjd);
+    bool useMidpoints, int beforeEpoch, GpopArrayDevHandle<double> mjd);
 
 // This class is responsible for calculating and providing simulation
 // parameters that depend only on time

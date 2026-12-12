@@ -17,4 +17,4 @@
 #pragma once
 #include "types/Memory.hpp"
 __global__ void MoveAccelerationsKernel(
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> accelerationMatrix, uint numSatellites);
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> accelerationMatrix, uint numSatellites);

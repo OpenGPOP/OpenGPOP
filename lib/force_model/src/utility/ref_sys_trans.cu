@@ -238,7 +238,7 @@ __host__ __device__ void ComputeFTable(double t, double* F)
 // IERS Conventions 2010 Chapter 5 - Transformation between the International Terrestrial Reference
 // System and the Geocentric Celestial Reference System (10 August 2012)
 // https://iers-conventions.obspm.fr/chapter5.php
-__host__ __device__ double CalculateDelta(double* F, int table_size, GpopArray<NutationTerm>& terms)
+__host__ __device__ double CalculateDelta(double* F, int table_size, GpopArrayDyn<NutationTerm>& terms)
 {
     double result = 0;
     // We add from the smallest values to preserve numerical precision

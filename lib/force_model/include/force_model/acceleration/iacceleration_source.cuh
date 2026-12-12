@@ -29,8 +29,7 @@ struct IAccelerationSource {
     // For outStride = 1: out = { a1, a2, a3, ... }
     // For outStride = 2: out = { a1, ___, a2, ___, ... }
     // where ___ are left as before
-    virtual void ComputeAcceleration(GpopArrayDev<GpopVector> devPosition,
-        GpopArrayDev<GpopVector> devVelocity, int stepNum, GpopArrayDev<GpopVector> out,
-        int outStride)
-        = 0;
+    virtual void ComputeAcceleration(GpopArrayDevHandle<GpopVector> devPosition,
+        GpopArrayDevHandle<GpopVector> devVelocity, int stepNum, GpopArrayDevHandle<GpopVector> out,
+        int outStride) = 0;
 };

@@ -38,18 +38,19 @@ TEST_F(IntegratorTest, MockForceModel)
     MockForceModel forceModel(1, 1, accelerationFunction);
     forceModel.PreInitialize();
     forceModel.InitializeGeneration(4, 4);
-    GpopArray<GpopVector> devPosition;
-    GpopArray<GpopVector> devVelocity;
-    GpopArray<GpopMatrixCustom<double, 3, 10>> devKMatrix;
-    devPosition.allocDev(1);
-    devVelocity.allocDev(1);
-    devKMatrix.allocDev(1);
+    GpopArrayDev<GpopVector> devPosition;
+    GpopArrayDev<GpopVector> devVelocity;
+    GpopArrayDev<GpopMatrixCustom<double, 3, 10>> devKMatrix;
+    devPosition.alloc(1);
+    devVelocity.alloc(1);
+    devKMatrix.alloc(1);
     forceModel.ComputeGenerationAcceleration(devPosition, devVelocity, devKMatrix, 1, 0);
-    devKMatrix.moveToHost();
+    GpopMatrixCustom<double, 3, 10> hostKMatrix;
+    devKMatrix.copyOut(&hostKMatrix, 1);
 
-    EXPECT_EQ(devKMatrix[0](0, 0), 1);
-    EXPECT_EQ(devKMatrix[0](1, 0), 2);
-    EXPECT_EQ(devKMatrix[0](2, 0), 3);
+    EXPECT_EQ(hostKMatrix(0, 0), 1);
+    EXPECT_EQ(hostKMatrix(1, 0), 2);
+    EXPECT_EQ(hostKMatrix(2, 0), 3);
 }
 
 TEST_F(IntegratorTest, Stationary)
@@ -61,10 +62,10 @@ TEST_F(IntegratorTest, Stationary)
     GpopVector hostVelocities[2] = { { { 0, 0, 0 } }, { { 0, 0, 0 } } };
     GpopVector hostEpochPositions[2] = { { { 0, 0, 0 } }, { { 1, 1, 1 } } };
     GpopVector hostEpochVelocities[2] = { { { 0, 0, 0 } }, { { 0, 0, 0 } } };
-    GpopArray<GpopVector> devPosition;
-    GpopArray<GpopVector> devVelocity;
-    devPosition.allocDev(2);
-    devVelocity.allocDev(2);
+    GpopArrayDev<GpopVector> devPosition;
+    GpopArrayDev<GpopVector> devVelocity;
+    devPosition.alloc(2);
+    devVelocity.alloc(2);
     devPosition.copyIn(hostPositions, 2);
     devVelocity.copyIn(hostVelocities, 2);
 
@@ -93,10 +94,10 @@ TEST_F(IntegratorTest, ConstantSpeed)
     GpopVector hostVelocities[2] = { { { 1, 1, 1 } }, { { 1, 1, 1 } } };
     GpopVector hostEpochPositions[2] = { { { 0, 0, 0 } }, { { 1, 1, 1 } } };
     GpopVector hostEpochVelocities[2] = { { { 1, 1, 1 } }, { { 1, 1, 1 } } };
-    GpopArray<GpopVector> devPosition;
-    GpopArray<GpopVector> devVelocity;
-    devPosition.allocDev(2);
-    devVelocity.allocDev(2);
+    GpopArrayDev<GpopVector> devPosition;
+    GpopArrayDev<GpopVector> devVelocity;
+    devPosition.alloc(2);
+    devVelocity.alloc(2);
     devPosition.copyIn(hostPositions, 2);
     devVelocity.copyIn(hostVelocities, 2);
 
@@ -124,11 +125,11 @@ double getGlobalError(int steps, double stepSize, double hostPosition[3], double
     MockForceModel model(numSatellites, stepSize, acceleration);
     constexpr int dim = 3;
 
-    GpopArray<GpopVector> devPosition;
-    GpopArray<GpopVector> devVelocity;
+    GpopArrayDev<GpopVector> devPosition;
+    GpopArrayDev<GpopVector> devVelocity;
 
-    devPosition.allocDev(numSatellites);
-    devVelocity.allocDev(numSatellites);
+    devPosition.alloc(numSatellites);
+    devVelocity.alloc(numSatellites);
 
     devPosition.copyIn(hostPosition, numSatellites);
     devVelocity.copyIn(hostVelocity, numSatellites);
@@ -212,16 +213,16 @@ TEST_F(IntegratorTest, FinalizeCorrectionKernel)
 
     double hostAccelerationMatrix[27]
         = { 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9 };
-    GpopArray<GpopVector> devPosition;
-    GpopArray<GpopVector> devVelocity;
-    GpopArray<GpopVector> devBigS;
-    GpopArray<GpopVector> devSmallS;
-    GpopArray<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix;
-    devPosition.allocDev(1);
-    devVelocity.allocDev(1);
-    devBigS.allocDev(1);
-    devSmallS.allocDev(1);
-    devAccelerationMatrix.allocDev(1);
+    GpopArrayDev<GpopVector> devPosition;
+    GpopArrayDev<GpopVector> devVelocity;
+    GpopArrayDev<GpopVector> devBigS;
+    GpopArrayDev<GpopVector> devSmallS;
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix;
+    devPosition.alloc(1);
+    devVelocity.alloc(1);
+    devBigS.alloc(1);
+    devSmallS.alloc(1);
+    devAccelerationMatrix.alloc(1);
 
     devPosition.copyIn(hostPosition, 1);
     devVelocity.copyIn(hostVelocity, 1);
@@ -229,24 +230,26 @@ TEST_F(IntegratorTest, FinalizeCorrectionKernel)
     devSmallS.copyIn(hostSmallS, 1);
     devAccelerationMatrix.copyIn(hostAccelerationMatrix, 1);
 
-    GpopArray<GpopMatrixCustom<double, 10, 9>> devA;
-    GpopArray<GpopMatrixCustom<double, 10, 9>> devB;
+    GpopArrayDev<GpopMatrixCustom<double, 10, 9>> devA;
+    GpopArrayDev<GpopMatrixCustom<double, 10, 9>> devB;
     gpu_constants::createCoefficients(devA, devB);
 
     FinalizeCorrectionKernel<<<1, 1>>>(devPosition, devVelocity, devAccelerationMatrix, devSmallS,
         devBigS, devA, devB, stepSize, 1);
     gpuErrchk(cudaGetLastError());
 
-    devPosition.moveToHost();
-    devVelocity.moveToHost();
+    GpopVector calculatedPosition;
+    GpopVector calculatedVelocity;
+    devPosition.copyOut(&calculatedPosition, 1);
+    devVelocity.copyOut(&calculatedVelocity, 1);
 
     double expectedVelocity[3] = { 0.408277901785714, 0.408277901785714, 0.408277901785714 };
     double expectedPosition[3] = { 0.045496538487554, 0.045496538487554, 0.045496538487554 };
 
-    EXPECT_FLOAT_EQ(expectedPosition[0], devPosition[0](0));
-    EXPECT_FLOAT_EQ(expectedPosition[1], devPosition[0](1));
-    EXPECT_FLOAT_EQ(expectedPosition[2], devPosition[0](2));
-    EXPECT_FLOAT_EQ(expectedVelocity[0], devVelocity[0](0));
-    EXPECT_FLOAT_EQ(expectedVelocity[1], devVelocity[0](1));
-    EXPECT_FLOAT_EQ(expectedVelocity[2], devVelocity[0](2));
+    EXPECT_FLOAT_EQ(expectedPosition[0], calculatedPosition(0));
+    EXPECT_FLOAT_EQ(expectedPosition[1], calculatedPosition(1));
+    EXPECT_FLOAT_EQ(expectedPosition[2], calculatedPosition(2));
+    EXPECT_FLOAT_EQ(expectedVelocity[0], calculatedVelocity(0));
+    EXPECT_FLOAT_EQ(expectedVelocity[1], calculatedVelocity(1));
+    EXPECT_FLOAT_EQ(expectedVelocity[2], calculatedVelocity(2));
 }

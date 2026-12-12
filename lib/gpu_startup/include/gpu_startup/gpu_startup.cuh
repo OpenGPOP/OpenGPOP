@@ -23,23 +23,23 @@
 #include <string>
 
 struct FullStartupData {
-    GpopArray<GpopMatrixCustom<double, 3, 9>> devBigS;
-    GpopArray<GpopMatrixCustom<double, 3, 9>> devSmallS;
-    GpopArray<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix;
-    GpopArray<GpopMatrixCustom<double, 3, 9>> devPositionMatrix;
-    GpopArray<GpopMatrixCustom<double, 3, 9>> devVelocityMatrix;
-    GpopArray<GpopMatrixCustom<double, 10, 9>> devA;
-    GpopArray<GpopMatrixCustom<double, 10, 9>> devB;
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devBigS;
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devSmallS;
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devAccelerationMatrix;
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devPositionMatrix;
+    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devVelocityMatrix;
+    GpopArrayDev<GpopMatrixCustom<double, 10, 9>> devA;
+    GpopArrayDev<GpopMatrixCustom<double, 10, 9>> devB;
 };
 
 class RK8 {
     int _numSatellites;
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> _devPositionMatrix;
-    GpopArrayDev<GpopMatrixCustom<double, 3, 9>> _devVelocityMatrix;
-    GpopArray<GpopMatrixCustom<double, 3, 10>> _devKx;
-    GpopArray<GpopMatrixCustom<double, 3, 10>> _devKv;
-    GpopArrayDev<GpopVector> _devTempX;
-    GpopArrayDev<GpopVector> _devTempV;
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> _devPositionMatrix;
+    GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> _devVelocityMatrix;
+    GpopArrayDev<GpopMatrixCustom<double, 3, 10>> _devKx;
+    GpopArrayDev<GpopMatrixCustom<double, 3, 10>> _devKv;
+    GpopArrayDevHandle<GpopVector> _devTempX;
+    GpopArrayDevHandle<GpopVector> _devTempV;
     GpopStruct<GpopMatrixCustom<double, 9, 9>> _devRk8aTransposed;
     GpopStruct<GpopVectorCustom<double, 10>> _devRk8b;
     IForceModel& _forceModel;
@@ -47,9 +47,9 @@ class RK8 {
     cublasHandle_t* _cublasHandle;
 
 public:
-    RK8(int numSatellites, GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devPositionMatrix,
-        GpopArrayDev<GpopMatrixCustom<double, 3, 9>> devVelocityMatrix,
-        GpopArrayDev<GpopVector> devTempX, GpopArrayDev<GpopVector> devTempV,
+    RK8(int numSatellites, GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> devPositionMatrix,
+        GpopArrayDevHandle<GpopMatrixCustom<double, 3, 9>> devVelocityMatrix,
+        GpopArrayDevHandle<GpopVector> devTempX, GpopArrayDevHandle<GpopVector> devTempV,
         IForceModel& forceModel, double timeStep, cublasHandle_t* cublasHandle);
 
     ~RK8() = default;
@@ -60,11 +60,11 @@ public:
 class StartupPredictor {
 
 public:
-    void Predict(int numSatellites, GpopArrayDev<GpopVector> devPosition,
-        GpopArrayDev<GpopVector> devVelocity, GpopArrayDev<GpopVector> devTempX,
-        GpopArrayDev<GpopVector> devTempV,
-        GpopArray<GpopMatrixCustom<double, 3, 9>>& devPositionMatrix,
-        GpopArray<GpopMatrixCustom<double, 3, 9>>& devVelocityMatrix, IForceModel& forceModel,
+    void Predict(int numSatellites, GpopArrayDevHandle<GpopVector> devPosition,
+        GpopArrayDevHandle<GpopVector> devVelocity, GpopArrayDevHandle<GpopVector> devTempX,
+        GpopArrayDevHandle<GpopVector> devTempV,
+        GpopArrayDev<GpopMatrixCustom<double, 3, 9>>& devPositionMatrix,
+        GpopArrayDev<GpopMatrixCustom<double, 3, 9>>& devVelocityMatrix, IForceModel& forceModel,
         double timeStep, cublasHandle_t* cublasHandle);
 };
 
@@ -74,23 +74,23 @@ class StartupCorrector {
     IForceModel& _forceModel;
     int _numSatellites;
     FullStartupData& _data;
-    GpopArrayDev<GpopVector> _devTempX;
-    GpopArrayDev<GpopVector> _devTempV;
+    GpopArrayDevHandle<GpopVector> _devTempX;
+    GpopArrayDevHandle<GpopVector> _devTempV;
 
 public:
     void CalculateS0();
     void CalculateAccelerationMatrix(bool calculateForEpoch);
     StartupCorrector(cublasHandle_t* cublasHandle, double timeStep, IForceModel& forceModel,
-        int numSatellites, FullStartupData& data, GpopArrayDev<GpopVector> devTempX,
-        GpopArrayDev<GpopVector> devTempV);
+        int numSatellites, FullStartupData& data, GpopArrayDevHandle<GpopVector> devTempX,
+        GpopArrayDevHandle<GpopVector> devTempV);
     void Correct();
 };
 
 class GpuStartup {
-    GpopArrayDev<GpopVector> _devPositions;
-    GpopArrayDev<GpopVector> _devVelocities;
-    GpopArray<GpopVector> _devTempX;
-    GpopArray<GpopVector> _devTempV;
+    GpopArrayDevHandle<GpopVector> _devPositions;
+    GpopArrayDevHandle<GpopVector> _devVelocities;
+    GpopArrayDev<GpopVector> _devTempX;
+    GpopArrayDev<GpopVector> _devTempV;
     double _timeStep;
     uint _numSatellites;
     cublasHandle_t* _cublasHandle;
@@ -102,8 +102,9 @@ class GpuStartup {
 
 public:
     // Default value came to me in my dream
-    GpuStartup(GpopArrayDev<GpopVector> epochPositions, GpopArrayDev<GpopVector> epochVelocities,
-        uint numSatellites, cublasHandle_t* cublasHandle, double timeStep, IForceModel& forceModel,
+    GpuStartup(GpopArrayDevHandle<GpopVector> epochPositions,
+        GpopArrayDevHandle<GpopVector> epochVelocities, uint numSatellites,
+        cublasHandle_t* cublasHandle, double timeStep, IForceModel& forceModel,
         int maxPropagationSteps, int numCorrections = 7 /* must be at least one*/);
 
     void Startup(FullStartupData& data);

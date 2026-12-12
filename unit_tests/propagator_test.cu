@@ -46,8 +46,8 @@ TEST_F(PropagatorTest, SameResultsForAllSatellites)
     PerturbationGenerator perturbationGenerator(epochPositionHost, epochVelocityHost);
     const int numSatellites = 8;
     const double stepSize = 30.0;
-    GpopArray<GpopVector> devPositions;
-    GpopArray<GpopVector> devVelocities;
+    GpopArrayDev<GpopVector> devPositions;
+    GpopArrayDev<GpopVector> devVelocities;
     perturbationGenerator.generatePerturbedSatellites(
         numSatellites, 0.0, devPositions, devVelocities, nullptr, nullptr);
     FullPerturbationParameters params;
